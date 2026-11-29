@@ -16,7 +16,11 @@ interface AchievementPageProps {
   readonly compareTo: readonly string[];
 }
 
-function filterAndSortAchievements(achievements: AchievementData[], settings: ViewSettings): AchievementData[] {
+function filterAndSortAchievements(
+  achievements: AchievementData[],
+  settings: ViewSettings,
+  groupName: string,
+): AchievementData[] {
   const { sortBy, reverse, showUnlocked, searchQuery } = settings;
 
   return achievements
@@ -30,6 +34,7 @@ function filterAndSortAchievements(achievements: AchievementData[], settings: Vi
           || achievement.description.toLowerCase().includes(query)
           || (achievement.tags !== undefined
             && Object.keys(achievement.tags).some((tag) => tag.toLowerCase().includes(query)))
+          || groupName.toLowerCase().includes(query)
         );
       }
 
@@ -125,13 +130,7 @@ interface AchievementContentProps {
   readonly data: AchievementDataHook;
 }
 
-function useAchievementGrouping(
-  data: AchievementDataHook,
-  viewSettings: ViewSettings,
-): {
-  processedGroups: ProcessedGroup[];
-  groupedAchievementsLength: number;
-} {
+function useAchievementGrouping(data: AchievementDataHook, viewSettings: ViewSettings): ProcessedGroup[] {
   const { groupBy } = viewSettings;
 
   const achievementMap = useMemo(() => {
@@ -158,56 +157,51 @@ function useAchievementGrouping(
     [achievementMap],
   );
 
-  const processedGroups = useMemo(() => {
+  return useMemo(() => {
     return groupedAchievements.map((group) => {
       const groupAchievements = filterAndSortAchievements(
         getAchievementsForGroup(group.achievementApiNames),
         viewSettings,
+        group.name ?? '',
       );
       const totalPoints = groupAchievements.reduce((sum, a) => sum + a.points, 0);
 
       return { group, groupAchievements, totalPoints };
     });
   }, [groupedAchievements, getAchievementsForGroup, viewSettings]);
-
-  return { processedGroups, groupedAchievementsLength: groupedAchievements.length };
 }
 
 const AchievementContent = React.memo(
   ({ onCacheCleared, data, appId, comparison }: AchievementContentProps): JSX.Element => {
     const settings = useAchievementStore();
     const [showPreferences, setShowPreferences] = useState(false);
-    const { processedGroups, groupedAchievementsLength } = useAchievementGrouping(data, settings);
+    const processedGroups = useAchievementGrouping(data, settings);
+    const [expansionOverrides, setExpansionOverrides] = useState(() => new Map<string, boolean>());
+    const groups = processedGroups.map((processedGroup, index) => {
+      const key = `${settings.groupBy}:${index}`;
 
-    // Initialize expandedGroups (default to all expanded)
-    const [expandedGroups, setExpandedGroups] = React.useState<Set<number>>(() => {
-      return new Set(Array.from({ length: groupedAchievementsLength }, (_, i) => i));
+      return {
+        ...processedGroup,
+        key,
+        isExpanded: expansionOverrides.get(key) ?? processedGroup.group.isUnownedDlc !== true,
+      };
     });
+    const allGroupsExpanded = groups.every((group) => group.isExpanded);
 
-    const allGroupsExpanded = useMemo(() => {
-      return expandedGroups.size === groupedAchievementsLength;
-    }, [expandedGroups, groupedAchievementsLength]);
+    function handleGroupExpand(key: string, isExpanded: boolean): void {
+      setExpansionOverrides((prev) => new Map(prev).set(key, isExpanded));
+    }
 
-    const handleGroupExpand = useCallback((index: number, isExpanded: boolean): void => {
-      setExpandedGroups((prev) => {
-        const newSet = new Set(prev);
-        if (isExpanded) {
-          newSet.add(index);
-        } else {
-          newSet.delete(index);
+    function handleExpandAllClick(): void {
+      setExpansionOverrides((prev) => {
+        const next = new Map(prev);
+        for (const { key } of groups) {
+          next.set(key, !allGroupsExpanded);
         }
 
-        return newSet;
+        return next;
       });
-    }, []);
-
-    const handleExpandAllClick = useCallback((): void => {
-      if (allGroupsExpanded) {
-        setExpandedGroups(new Set());
-      } else {
-        setExpandedGroups(new Set(Array.from({ length: groupedAchievementsLength }, (_, i) => i)));
-      }
-    }, [allGroupsExpanded, groupedAchievementsLength]);
+    }
 
     return (
       <>
@@ -233,19 +227,18 @@ const AchievementContent = React.memo(
         )}
 
         <div className="achievement-groups">
-          {processedGroups.map(({ group, groupAchievements, totalPoints }, index) => (
+          {groups.map(({ group, groupAchievements, totalPoints, key, isExpanded }) => (
             <AchievementGroup
-              // eslint-disable-next-line @eslint-react/no-array-index-key
-              key={index}
+              key={key}
               groupInfo={group}
               title={group.name}
               achievements={groupAchievements}
               comparison={comparison}
               totalPoints={totalPoints}
-              isExpanded={expandedGroups.has(index)}
+              isExpanded={isExpanded}
               gameInfo={data.gameInfo}
-              onExpandChange={(isExpanded) => {
-                handleGroupExpand(index, isExpanded);
+              onExpandChange={(expanded) => {
+                handleGroupExpand(key, expanded);
               }}
             />
           ))}

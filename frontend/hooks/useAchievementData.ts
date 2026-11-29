@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getBannerImage } from 'shared';
-import { AchievementData, AchievementGroupData, SteamGameInfo } from '../components/types';
+import { AchievementData, AchievementGroupData, ScrapedUpdate, SteamGameInfo } from '../components/types';
 import { getAchievements, getGroups, getScrapedDetails, getSteamGameInfo } from '../GetData';
 
 export interface AchievementDataHook {
@@ -11,6 +11,32 @@ export interface AchievementDataHook {
   gameInfo: SteamGameInfo;
   groups: AchievementGroupData[];
   loading: boolean;
+}
+
+async function enrichGroups(
+  appId: string,
+  groups: AchievementGroupData[],
+  updates?: ScrapedUpdate[],
+): Promise<AchievementGroupData[]> {
+  let ownedDlcAppIds: Set<number> | undefined;
+  if (groups.some((group) => group.dlcAppId !== undefined)) {
+    try {
+      const { vecDLC } = await appDetailsStore.RequestAppDetails(Number(appId));
+      ownedDlcAppIds = new Set(vecDLC.map((dlc) => dlc.unAppID));
+    } catch (error) {
+      console.error('Failed to load owned DLC:', error);
+    }
+  }
+
+  return groups.map((group, index) => {
+    const releaseDate = updates?.[index + 1]?.displayReleaseDate;
+
+    return {
+      ...group,
+      isUnownedDlc: group.dlcAppId !== undefined && ownedDlcAppIds?.has(group.dlcAppId) === false,
+      releaseDate: releaseDate !== undefined ? new Date(releaseDate) : undefined,
+    };
+  });
 }
 
 export function useAchievementData(appId: string): AchievementDataHook {
@@ -92,14 +118,7 @@ export function useAchievementData(appId: string): AchievementDataHook {
           bannerUrl: await getBannerImage(Number(appId)),
         };
 
-        const updatedGroupsData = groupsData.map((group, index) => {
-          const releaseDate = scrapedData?.updates ? scrapedData.updates[index + 1]?.displayReleaseDate : undefined;
-
-          return {
-            ...group,
-            releaseDate: releaseDate !== undefined ? new Date(releaseDate) : undefined,
-          };
-        });
+        const updatedGroupsData = await enrichGroups(appId, groupsData, scrapedData?.updates);
 
         setErrors([]);
         setAchievements(updatedAchievements);

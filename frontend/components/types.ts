@@ -55,6 +55,7 @@ export interface AchievementGroupData {
   bannerUrl?: string;
   dlcAppId?: number;
   dlcAppName?: string;
+  isUnownedDlc?: boolean;
   name?: string;
   releaseDate?: Date;
 }

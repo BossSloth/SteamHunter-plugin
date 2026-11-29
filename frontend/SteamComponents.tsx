@@ -55,6 +55,12 @@ const createFocusable = Object.values(focusableModule ?? {}).find(
 export const ControllerFocusable =
   createFocusable?.('div') ?? ((async (props) => props.children) as FC<ControllerFocusableProps>);
 
+export const SteamLink =
+  (findModuleExport(
+    (value: unknown) =>
+      typeof value === 'function' && value.toString().includes('Link: pass either openInNewWindow or target, not both'),
+  ) as FC<React.AnchorHTMLAttributes<HTMLAnchorElement>> | undefined) ?? 'a';
+
 export interface SteamIconCss extends CSSProperties {
   '--icon-size'?: string | number;
 }
@@ -80,3 +86,18 @@ export const SteamAchievementIcon = findModuleExport((value: unknown) => {
     && source.includes('.RareAchievementNoAnimation')
   );
 }) as FC<SteamAchievementIconProps>;
+
+interface SteamAchievementProgressBarProps {
+  className?: string;
+  dlc?: boolean;
+  percent: number;
+  small?: boolean;
+}
+
+export const SteamAchievementProgressBar = findModuleExport((value: unknown) => {
+  if (typeof value !== 'function') return false;
+
+  const source = value.toString();
+
+  return source.includes('.AchievementProgressBar') && source.includes('nPercent') && source.includes('dlc');
+}) as FC<SteamAchievementProgressBarProps>;

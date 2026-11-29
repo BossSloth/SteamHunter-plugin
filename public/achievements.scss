@@ -220,6 +220,30 @@ $danger-color: #e63946;
     background-color: rgba(0, 0, 0, 0.2);
     margin-bottom: 10px;
     border-radius: 4px;
+
+    &--dlc {
+      .group-header {
+        background: radial-gradient(70% 277% at 21% 24%, rgb(84, 52, 107) 0%, rgb(61, 34, 78));
+      }
+    }
+
+    &--unowned {
+      .group-header {
+        background: var(--color-greyneutral-7, #2d323d);
+        border: 1px solid var(--color-purple-6, #54346b);
+      }
+    }
+  }
+
+  .dlc-store-link {
+    color: var(--color-text-body-description, $secondary-text);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible,
+    &.gpfocuswithin {
+      text-decoration: underline;
+    }
   }
 
   .group-header {
@@ -270,6 +294,10 @@ $danger-color: #e63946;
       overflow-wrap: break-word;
       word-wrap: break-word;
       font-weight: bold;
+
+      .dlc-label {
+        color: var(--color-text-body-description, $secondary-text);
+      }
     }
   }
 
@@ -278,7 +306,7 @@ $danger-color: #e63946;
     gap: 10px;
 
     & > :last-child {
-      width: 125px;
+      width: 70%;
       margin-top: 4px;
     }
 

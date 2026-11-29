@@ -1,7 +1,7 @@
-import { ProgressBar } from '@steambrew/client';
+import { findClass } from '@steambrew/client';
 import React, { JSX, useMemo } from 'react';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
-import { ControllerFocusable } from '../SteamComponents';
+import { ControllerFocusable, SteamAchievementProgressBar, SteamLink } from '../SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementItem } from './AchievementItem';
 import { AchievementIcon, PointsIcon } from './Icons';
@@ -45,7 +45,8 @@ export const AchievementGroup = React.memo(
       onExpandChange(newExpanded);
     }
 
-    const { dlcAppName, name } = groupInfo;
+    const { dlcAppId, dlcAppName, name } = groupInfo;
+    const isUnownedDlc = dlcAppId !== undefined && groupInfo.isUnownedDlc === true;
 
     const groupTitle = useMemo(() => {
       if (dlcAppName !== undefined) {
@@ -67,7 +68,9 @@ export const AchievementGroup = React.memo(
     }, [achievements]);
 
     return (
-      <div className="achievement-group">
+      <div
+        className={`achievement-group${dlcAppId !== undefined ? ' achievement-group--dlc' : ''}${isUnownedDlc ? ' achievement-group--unowned' : ''}`}
+      >
         <ControllerFocusable
           onClick={() => {
             handleExpand(!expanded);
@@ -93,7 +96,15 @@ export const AchievementGroup = React.memo(
               )}
               <div className="group-title">
                 <div className="group-title-row">
-                  <span className="group-title-text">{groupTitle}</span>
+                  <span className="group-title-text">
+                    {dlcAppId !== undefined ? (
+                      <>
+                        <span className="dlc-label">DLC:</span> {groupTitle}
+                      </>
+                    ) : (
+                      groupTitle
+                    )}
+                  </span>
                   {/* Date will be formatted like this: "1 Jan 2025" */}
                   {groupInfo.releaseDate && (
                     <span className="date">
@@ -105,21 +116,37 @@ export const AchievementGroup = React.memo(
                     </span>
                   )}
                 </div>
-                <div
-                  className={`progress-container ${fullCompleted ? 'progress-complete' : ''}`}
-                  style={{
-                    display: settings.showUnlocked && achievements.length > 0 ? 'flex' : 'none',
-                  }}
-                >
-                  {fullCompleted && <AchievementIcon />}
-                  <div className="progress-text">
-                    <span>{unlockedCount}</span>
-                    <span>/</span>
-                    <span>{achievements.length}</span>
-                    <span>{` (${progressPercentage.toFixed(1)}%)`}</span>
+                {isUnownedDlc ? (
+                  <SteamLink
+                    className="dlc-store-link"
+                    href={`https://store.steampowered.com/app/${dlcAppId}/`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                    }}
+                  >
+                    Available in Steam Store
+                  </SteamLink>
+                ) : (
+                  <div
+                    className={`progress-container ${fullCompleted ? 'progress-complete' : ''}`}
+                    style={{
+                      display: settings.showUnlocked && achievements.length > 0 ? 'flex' : 'none',
+                    }}
+                  >
+                    {fullCompleted && <AchievementIcon />}
+                    <div className="progress-text">
+                      <span>{unlockedCount}</span>
+                      <span>/</span>
+                      <span>{achievements.length}</span>
+                      <span>{` (${progressPercentage.toFixed(1)}%)`}</span>
+                    </div>
+                    <SteamAchievementProgressBar
+                      percent={progressPercentage}
+                      dlc={dlcAppId !== undefined}
+                      className={findClass('GroupProgressBar') ?? undefined}
+                    />
                   </div>
-                  <ProgressBar nProgress={progressPercentage} />
-                </div>
+                )}
               </div>
             </div>
             <div className="group-right">
@@ -136,7 +163,7 @@ export const AchievementGroup = React.memo(
         {expanded && (
           <div className="group-content">
             {achievements.map((achievement) => (
-            <AchievementItem key={achievement.apiName} achievement={achievement} comparison={comparison} />
+              <AchievementItem key={achievement.apiName} achievement={achievement} comparison={comparison} />
             ))}
           </div>
         )}
