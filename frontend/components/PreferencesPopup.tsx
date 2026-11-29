@@ -1,6 +1,6 @@
 import { Button, Focusable, Toggle } from '@steambrew/client';
 import { initHltbInjection } from 'hltb/HltbInjection';
-import React, { JSX, useMemo } from 'react';
+import React, { JSX, useState } from 'react';
 import { ControllerFocusable } from 'SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementGroup } from './AchievementGroup';
@@ -18,18 +18,19 @@ const PREVIEW_ACHIEVEMENT: AchievementData = {
   name: 'Preview Achievement',
   description: 'This is a preview of how an achievement with everything will look with your current preferences.',
   points: 60,
-  localPercentage: 46.5,
+  localPercentage: 8.5,
   steamPercentage: 24.0,
   steamPoints: 10,
   strImage:
     'https://community.cloudflare.steamstatic.com/public/images/apps/570/7735399589d813735f448e89f6680a656a81180b.jpg',
   unlocked: true,
   obtainability: Obtainability.ConditionallyObtainable,
-  completedCount: 8123,
+  completedCount: 850,
   totalPlayers: 10000,
   tags: { Grind: 5 },
   isHidden: false,
   guideUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  unlockedDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
 };
 
 const SECOND_PREVIEW_ACHIEVEMENT: AchievementData = {
@@ -117,23 +118,23 @@ function PreferenceItem({ description, label, onChange, value }: PreferenceItemP
   );
 }
 
+function getRandomImage(images: readonly string[]): string {
+  return images[Math.floor(Math.random() * images.length)] ?? '';
+}
+
 export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupProps): JSX.Element {
   const setPreferences = useAchievementStore((s) => s.setPreferences);
 
   const settings = useAchievementStore();
 
-  const achievements: AchievementData[] = useMemo(() => {
+  const [previewAchievements] = useState<AchievementData[]>(() => {
     const images = processedGroup.groupAchievements.map((achievement) => achievement.strImage);
 
-    function getRandomImage(): string {
-      return images[Math.floor(Math.random() * images.length)] ?? '';
-    }
-
     return [
-      { ...PREVIEW_ACHIEVEMENT, strImage: getRandomImage() },
-      { ...SECOND_PREVIEW_ACHIEVEMENT, strImage: getRandomImage() },
+      { ...PREVIEW_ACHIEVEMENT, strImage: getRandomImage(images) },
+      { ...SECOND_PREVIEW_ACHIEVEMENT, strImage: getRandomImage(images) },
     ];
-  }, [processedGroup.groupAchievements]);
+  });
 
   return (
     <Focusable className="preferences-overlay" onClick={onClose}>
@@ -189,6 +190,14 @@ export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupPr
               setPreferences({ hideHidden: val });
             }}
           />
+          <PreferenceItem
+            label="Show rare achievement glow"
+            description="Highlight unlocked achievements earned by fewer than 10% of players."
+            value={settings.showRareAchievementGlow}
+            onChange={(val) => {
+              setPreferences({ showRareAchievementGlow: val });
+            }}
+          />
 
           <hr />
 
@@ -232,8 +241,8 @@ export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupPr
             <AchievementGroup
               groupInfo={processedGroup.group}
               title={PREVIEW_GROUP.name}
-              achievements={achievements}
-              totalPoints={achievements.reduce((acc, achievement) => acc + achievement.points, 0)}
+              achievements={previewAchievements}
+              totalPoints={previewAchievements.reduce((acc, achievement) => acc + achievement.points, 0)}
               isExpanded
               gameInfo={PREVIEW_GAME_INFO}
               onExpandChange={(): void => {

@@ -4,6 +4,7 @@ import { SteamTooltip } from '../SteamComponents';
 export interface TooltipProps extends PropsWithChildren {
   readonly showTooltipOnControllerFocus?: boolean;
   readonly toolTipContent: React.ReactNode;
+  readonly variant?: 'text' | 'card';
 }
 
 export interface TooltipRef {
@@ -15,15 +16,10 @@ export function Tooltip({
   ref,
   toolTipContent,
   showTooltipOnControllerFocus = true,
+  variant = 'text',
   children,
 }: TooltipProps & { ref?: React.Ref<TooltipRef> }): JSX.Element {
-  const content = (
-    <>
-      {toolTipContent}
-      <div className="steam-hunters-tooltip-arrow" />
-    </>
-  );
-
+  const isCard = variant === 'card';
   const containerRef = useRef<HTMLDivElement>(null);
 
   const showEventRef = useRef(new MouseEvent('mouseover', { bubbles: true }));
@@ -65,10 +61,10 @@ export function Tooltip({
     <SteamTooltip
       ref={containerRef}
       style={showTooltipOnControllerFocus ? undefined : { display: 'inline-flex' }}
-      toolTipContent={content}
-      direction="top"
-      nDelayShowMS={100}
-      strTooltipClassname="steam-hunters-tooltip"
+      toolTipContent={toolTipContent}
+      direction={isCard ? 'bottom' : 'top'}
+      nDelayShowMS={isCard ? 300 : 100}
+      strTooltipClassname={isCard ? 'steam-hunters-tooltip steam-hunters-tooltip-card' : 'steam-hunters-tooltip'}
     >
       {children}
     </SteamTooltip>

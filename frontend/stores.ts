@@ -21,6 +21,7 @@ const defaultsGlobalPreferences: GlobalPreferences = {
   showObtainability: true,
   showPlayerCount: true,
   showPoints: true,
+  showRareAchievementGlow: true,
   showTags: true,
   showHltb: false,
   showHltbPlayerCount: false,

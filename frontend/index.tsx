@@ -47,7 +47,7 @@ export function SteamHunterAchievementView({
           marginLeft: 'auto',
           height: '0',
           position: 'relative',
-          top: showSteam ? '0' : '10px',
+          top: '0px',
           transition: 'top 0.3s ease',
         }}
       >

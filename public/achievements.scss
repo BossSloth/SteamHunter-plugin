@@ -53,7 +53,6 @@ $danger-color: #e63946;
 .steam-hunters-achievements-page {
   // background-color: $background-color;
   color: $text-color;
-  padding: 20px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
   & * {
@@ -539,6 +538,7 @@ $danger-color: #e63946;
   .preferences-popup {
     background: $background-color;
     margin: 1rem;
+    width: min(900px, calc(100vw - 2rem));
     max-height: 80%;
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -675,6 +675,10 @@ $danger-color: #e63946;
       // transform: translateY(-1px);
     }
   }
+
+  .unlocked-date {
+    white-space: nowrap;
+  }
 }
 
 // Achievement rarity colors
@@ -701,25 +705,65 @@ $danger-color: #e63946;
 }
 
 .steam-hunters-tooltip .__TextToolTip__ {
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 7px 11px;
+  border: 1px solid $button-background;
+  border-radius: 5px;
+  background: $tooltip-background;
+  color: $text-color;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
   text-align: center;
-  background: none;
-  background-color: $tooltip-background;
-  color: #fff;
-  overflow: visible;
   text-shadow: none;
 }
 
-.steam-hunters-tooltip-arrow {
-  position: absolute;
-  left: 50%;
-  border-color: transparent;
-  bottom: -9px;
-  margin-left: -10px;
-  border-width: 10px 10px 0;
-  border-style: solid;
-  width: 0;
-  height: 0;
-  border-top-color: $tooltip-background;
+.steam-hunters-tooltip-card .__TextToolTip__ {
+  width: min(360px, calc(100vw - 24px));
+  max-width: none;
+  padding: 0;
+  text-align: start;
+}
+
+.steam-hunters-achievement-tooltip {
+  &-intro {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    background: radial-gradient(ellipse at top left, $hover-background, transparent 70%), $background-color;
+
+    strong {
+      display: block;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 4px 0 0;
+    }
+  }
+
+  &-art {
+    flex: none;
+    border-radius: 5px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+    img {
+      border-radius: inherit;
+    }
+  }
+
+  &-details {
+    display: grid;
+    gap: 4px;
+    padding: 9px 12px 11px;
+    border-top: 1px solid $hover-background;
+  }
+
+  &-unlocked {
+    color: $secondary-text;
+  }
 }
 
 .steam-hunters-error-message {
@@ -750,8 +794,11 @@ $danger-color: #e63946;
   .preferences-popup {
     max-height: 85%;
     margin-top: 7rem;
-    width: 70%;
   }
+}
+
+.__AchievementsPageContainer__:has(.preferences-overlay) .CloseButton {
+  visibility: hidden;
 }
 
 // Hide the scrolledDown background when in normal ui but keep showing it in big picture mode where AchievementsPageContainer is not present

@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 import { findModuleByExport, findModuleExport } from '@steambrew/client';
-import { CSSProperties, FC, PropsWithChildren, ReactNode, Ref } from 'react';
+import { CSSProperties, FC, HTMLAttributes, PropsWithChildren, ReactNode, Ref } from 'react';
 
 export interface SteamTooltipProps extends PropsWithChildren {
   bDisabled?: boolean;
@@ -54,3 +54,29 @@ const createFocusable = Object.values(focusableModule ?? {}).find(
 
 export const ControllerFocusable =
   createFocusable?.('div') ?? ((async (props) => props.children) as FC<ControllerFocusableProps>);
+
+export interface SteamIconCss extends CSSProperties {
+  '--icon-size'?: string | number;
+}
+
+export interface SteamAchievementIconProps extends HTMLAttributes<HTMLDivElement> {
+  alt?: string;
+  glow?: boolean;
+  hideNativeTooltip?: boolean;
+  imgURL?: string;
+  pauseAnimation?: boolean;
+  size?: number | 'fill';
+  style?: SteamIconCss;
+}
+
+export const SteamAchievementIcon = findModuleExport((value: unknown) => {
+  if (typeof value !== 'function') return false;
+
+  const source = value.toString();
+
+  return (
+    source.includes('hideNativeTooltip')
+    && source.includes('.RareAchievementIconGlowContainerRoot')
+    && source.includes('.RareAchievementNoAnimation')
+  );
+}) as FC<SteamAchievementIconProps>;

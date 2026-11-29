@@ -93,6 +93,7 @@ export interface GlobalPreferences {
   showObtainability: boolean;
   showPlayerCount: boolean;
   showPoints: boolean;
+  showRareAchievementGlow: boolean;
   showTags: boolean;
 }
 
