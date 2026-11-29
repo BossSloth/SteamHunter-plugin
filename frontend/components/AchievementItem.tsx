@@ -1,4 +1,5 @@
 import React, { JSX, useEffect, useRef } from 'react';
+import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable } from '../SteamComponents';
 import { useAchievementStore } from '../stores';
 import { GuideIcon, PointsIcon, UsersIcon } from './Icons';
@@ -7,6 +8,7 @@ import { AchievementData, AchievementSettings, Obtainability, ObtainabilityNames
 
 interface AchievementItemProps {
   readonly achievement: AchievementData;
+  readonly comparison?: FriendAchievementComparison;
 }
 
 function getRarityClass(percentage: number): string {
@@ -190,6 +192,10 @@ export const AchievementItem = React.memo(({ achievement }: AchievementItemProps
                 </Tooltip>
               )}
             </div>
+            {/* {comparison !== undefined && comparison.availableFriends > 0 && (
+              <span>{`${comparison.unlockedByAchievement.get(achievement.apiName) ?? 0}/${comparison.availableFriends} friends unlocked`}</span>
+            )} */}
+            {/* TODO: Make this look good and work properly */}
           </div>
         </div>
       </div>

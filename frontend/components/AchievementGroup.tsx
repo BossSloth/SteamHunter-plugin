@@ -1,5 +1,6 @@
 import { ProgressBar } from '@steambrew/client';
 import React, { JSX, useMemo } from 'react';
+import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable } from '../SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementItem } from './AchievementItem';
@@ -10,6 +11,7 @@ interface AchievementGroupProps {
   onExpandChange(isExpanded: boolean): void;
 
   readonly achievements: AchievementData[];
+  readonly comparison?: FriendAchievementComparison;
   readonly gameInfo: SteamGameInfo;
   readonly groupInfo: AchievementGroupData;
   readonly isExpanded?: boolean;
@@ -23,6 +25,7 @@ export const AchievementGroup = React.memo(
     groupInfo,
     title,
     achievements,
+    comparison,
     totalPoints,
     isExpanded = false,
     gameInfo,
@@ -133,7 +136,7 @@ export const AchievementGroup = React.memo(
         {expanded && (
           <div className="group-content">
             {achievements.map((achievement) => (
-              <AchievementItem key={achievement.apiName} achievement={achievement} />
+            <AchievementItem key={achievement.apiName} achievement={achievement} comparison={comparison} />
             ))}
           </div>
         )}

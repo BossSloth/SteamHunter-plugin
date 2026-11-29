@@ -48,6 +48,7 @@
     "typescript": "^6.0.3"
   },
   "patchedDependencies": {
-    "@steambrew/client@5.8.5": "patches/@steambrew%2Fclient@5.8.patch"
+    "@steambrew/client@5.8.5": "patches/@steambrew%2Fclient@5.8.patch",
+    "@steambrew/ttc@3.3.7": "patches/@steambrew%2Fttc@3.3.7.patch"
   }
 }

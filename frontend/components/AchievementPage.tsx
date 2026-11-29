@@ -1,6 +1,7 @@
 import { Spinner } from '@steambrew/client';
 import React, { JSX, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AchievementDataHook, useAchievementData } from '../hooks/useAchievementData';
+import { FriendAchievementComparison, useFriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { useAchievementStore } from '../stores';
 import { AchievementGroup } from './AchievementGroup';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -12,6 +13,7 @@ import { AchievementData, AchievementGroupData, GroupBy, SortBy, ViewSettings } 
 
 interface AchievementPageProps {
   readonly appId: string;
+  readonly compareTo: readonly string[];
 }
 
 function filterAndSortAchievements(achievements: AchievementData[], settings: ViewSettings): AchievementData[] {
@@ -119,6 +121,7 @@ export interface ProcessedGroup {
 interface AchievementContentProps {
   onCacheCleared(): void;
   readonly appId: string;
+  readonly comparison?: FriendAchievementComparison;
   readonly data: AchievementDataHook;
 }
 
@@ -170,95 +173,99 @@ function useAchievementGrouping(
   return { processedGroups, groupedAchievementsLength: groupedAchievements.length };
 }
 
-const AchievementContent = React.memo(({ onCacheCleared, data, appId }: AchievementContentProps): JSX.Element => {
-  const settings = useAchievementStore();
-  const [showPreferences, setShowPreferences] = useState(false);
-  const { processedGroups, groupedAchievementsLength } = useAchievementGrouping(data, settings);
+const AchievementContent = React.memo(
+  ({ onCacheCleared, data, appId, comparison }: AchievementContentProps): JSX.Element => {
+    const settings = useAchievementStore();
+    const [showPreferences, setShowPreferences] = useState(false);
+    const { processedGroups, groupedAchievementsLength } = useAchievementGrouping(data, settings);
 
-  // Initialize expandedGroups (default to all expanded)
-  const [expandedGroups, setExpandedGroups] = React.useState<Set<number>>(() => {
-    return new Set(Array.from({ length: groupedAchievementsLength }, (_, i) => i));
-  });
-
-  const allGroupsExpanded = useMemo(() => {
-    return expandedGroups.size === groupedAchievementsLength;
-  }, [expandedGroups, groupedAchievementsLength]);
-
-  const handleGroupExpand = useCallback((index: number, isExpanded: boolean): void => {
-    setExpandedGroups((prev) => {
-      const newSet = new Set(prev);
-      if (isExpanded) {
-        newSet.add(index);
-      } else {
-        newSet.delete(index);
-      }
-
-      return newSet;
+    // Initialize expandedGroups (default to all expanded)
+    const [expandedGroups, setExpandedGroups] = React.useState<Set<number>>(() => {
+      return new Set(Array.from({ length: groupedAchievementsLength }, (_, i) => i));
     });
-  }, []);
 
-  const handleExpandAllClick = useCallback((): void => {
-    if (allGroupsExpanded) {
-      setExpandedGroups(new Set());
-    } else {
-      setExpandedGroups(new Set(Array.from({ length: groupedAchievementsLength }, (_, i) => i)));
-    }
-  }, [allGroupsExpanded, groupedAchievementsLength]);
+    const allGroupsExpanded = useMemo(() => {
+      return expandedGroups.size === groupedAchievementsLength;
+    }, [expandedGroups, groupedAchievementsLength]);
 
-  return (
-    <>
-      <Header
-        achievementCount={data.achievements.length}
-        onExpandAllClick={handleExpandAllClick}
-        allGroupsExpanded={allGroupsExpanded}
-        onCacheCleared={onCacheCleared}
-        onPreferencesClick={() => {
-          setShowPreferences(true);
-        }}
-        appId={appId}
-      />
+    const handleGroupExpand = useCallback((index: number, isExpanded: boolean): void => {
+      setExpandedGroups((prev) => {
+        const newSet = new Set(prev);
+        if (isExpanded) {
+          newSet.add(index);
+        } else {
+          newSet.delete(index);
+        }
 
-      {showPreferences && (
-        <PreferencesPopup
-          onClose={() => {
-            setShowPreferences(false);
+        return newSet;
+      });
+    }, []);
+
+    const handleExpandAllClick = useCallback((): void => {
+      if (allGroupsExpanded) {
+        setExpandedGroups(new Set());
+      } else {
+        setExpandedGroups(new Set(Array.from({ length: groupedAchievementsLength }, (_, i) => i)));
+      }
+    }, [allGroupsExpanded, groupedAchievementsLength]);
+
+    return (
+      <>
+        <Header
+          achievementCount={data.achievements.length}
+          onExpandAllClick={handleExpandAllClick}
+          allGroupsExpanded={allGroupsExpanded}
+          onCacheCleared={onCacheCleared}
+          onPreferencesClick={() => {
+            setShowPreferences(true);
           }}
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          processedGroup={processedGroups[0]!}
+          appId={appId}
         />
-      )}
 
-      <div className="achievement-groups">
-        {processedGroups.map(({ group, groupAchievements, totalPoints }, index) => (
-          <AchievementGroup
-            // eslint-disable-next-line @eslint-react/no-array-index-key
-            key={index}
-            groupInfo={group}
-            title={group.name}
-            achievements={groupAchievements}
-            totalPoints={totalPoints}
-            isExpanded={expandedGroups.has(index)}
-            gameInfo={data.gameInfo}
-            onExpandChange={(isExpanded) => {
-              handleGroupExpand(index, isExpanded);
+        {showPreferences && (
+          <PreferencesPopup
+            onClose={() => {
+              setShowPreferences(false);
             }}
+            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+            processedGroup={processedGroups[0]!}
           />
-        ))}
-      </div>
-    </>
-  );
-});
+        )}
 
-export function AchievementPage({ appId }: AchievementPageProps): JSX.Element {
+        <div className="achievement-groups">
+          {processedGroups.map(({ group, groupAchievements, totalPoints }, index) => (
+            <AchievementGroup
+              // eslint-disable-next-line @eslint-react/no-array-index-key
+              key={index}
+              groupInfo={group}
+              title={group.name}
+              achievements={groupAchievements}
+              comparison={comparison}
+              totalPoints={totalPoints}
+              isExpanded={expandedGroups.has(index)}
+              gameInfo={data.gameInfo}
+              onExpandChange={(isExpanded) => {
+                handleGroupExpand(index, isExpanded);
+              }}
+            />
+          ))}
+        </div>
+      </>
+    );
+  },
+);
+
+export function AchievementPage({ appId, compareTo }: AchievementPageProps): JSX.Element {
   return (
     <ErrorBoundary>
-      <AchievementPageContent appId={appId} />
+      <AchievementPageContent appId={appId} compareTo={compareTo} />
     </ErrorBoundary>
   );
 }
 
-function AchievementPageContent({ appId }: AchievementPageProps): JSX.Element {
+function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX.Element {
   const data = useAchievementData(appId);
+  const comparison = useFriendAchievementComparison(appId, compareTo);
   const { silentReload } = data;
   const resetToDefault = useAchievementStore((s) => s.resetToDefault);
   const domElementRef = useRef<HTMLDivElement>(null);
@@ -292,7 +299,7 @@ function AchievementPageContent({ appId }: AchievementPageProps): JSX.Element {
       ) : (
         <>
           <Styles />
-          <AchievementContent data={data} onCacheCleared={handleCacheCleared} appId={appId} />
+          <AchievementContent data={data} onCacheCleared={handleCacheCleared} appId={appId} comparison={comparison} />
         </>
       )}
     </div>

@@ -148,6 +148,52 @@ function on_load()
     millennium.ready()
 end
 
+local function achievement_body_patch()
+    -- Capture the original body and its context, shared by desktop and gamepad panels.
+    local pattern =
+        [=[(\.OverlayPinned,[\w$]+&&[\w$]+\.DesktopPanel\),[^;]{0,300}?)]=] ..
+        [=[(\(0,([\w$]+)\.jsxs\)\([\w$]+\.[\w$]+,\{direction:"column",gap:"5",children:\[[^;]{0,200}?\.OverlayHidden:void 0,[^;]{0,250}?typeFilter:[\w$]+,compareTo:([\w$]+)\}\)\]\}\))]=] ..
+        [=[(\]\}\);return\(0,[\w$]+\.jsx\)\([\w$]+\.[\w$]+,\{value:([\w$]+),children:)]=]
+
+    return {
+        file = [[sp\.js]],
+        find = pattern,
+        transforms = {
+            {
+                match = pattern,
+                replace = [=[\1((View)=>\6.isPanel&&!\6.isOverlayPinned&&\6.viewersteamid&&\6.targetsteamid===\6.viewersteamid&&View?(0,\3.jsx)(View,{appid:\6.appid,targetSteamId:\6.targetsteamid,viewerSteamId:\6.viewersteamid,compareTo:\4,nativeContent:\2},\6.appid):\2)(#{{self}}?.SteamHunterAchievementView)\5]=],
+            },
+        },
+    }
+end
+
+local function get_patches()
+    return {
+        {
+            find = [[\.order-\w+\.order\);return\{appid:\w+,language:\w+,groups:\w+,schema_hash:\w+\.Body\(\)\?\.schema_hash\(\)\?\?0,schema_version:\w+\.Body\(\)\?\.schema_version\(\)\?\?0\}]],
+            file = [[sp\.js]],
+            transforms = {
+                {
+                    match = [[return(\{appid:.*\})]],
+                    replace = [[return((s)=>#{{self}}?.patchAchievementSchema?.(s)??s)(\1)]],
+                },
+            },
+        },
+        {
+            find = [[time_completed:\w+\|\|void 0\},\w+\},\{\}\);return\{appid:\w+,steamid:\w+,achievements:\w+,groups:\w+,schema_hash:\w+\}]],
+            file = [[sp\.js]],
+            transforms = {
+                {
+                    match = [[return(\{appid:.*\})]],
+                    replace = [[return((s)=>#{{self}}?.patchUserAchievements?.(s)??s)(\1)]],
+                },
+            },
+        },
+        achievement_body_patch(),
+    }
+end
+
 return {
-    on_load = on_load
+    on_load = on_load,
+    patches = get_patches(),
 }

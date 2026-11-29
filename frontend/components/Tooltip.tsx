@@ -39,6 +39,8 @@ export function Tooltip({
   }));
 
   useEffect(() => {
+    if (!showTooltipOnControllerFocus) return undefined;
+
     const element = containerRef.current;
     if (element === null) return undefined;
 
@@ -57,16 +59,18 @@ export function Tooltip({
       element.removeEventListener('vgp_onfocus', handleFocus);
       element.removeEventListener('vgp_onblur', handleBlur);
     };
-  }, []);
+  }, [showTooltipOnControllerFocus]);
 
   return (
     <SteamTooltip
+      ref={containerRef}
+      style={showTooltipOnControllerFocus ? undefined : { display: 'inline-flex' }}
       toolTipContent={content}
       direction="top"
       nDelayShowMS={100}
       strTooltipClassname="steam-hunters-tooltip"
     >
-      {showTooltipOnControllerFocus ? <div ref={containerRef}>{children}</div> : children}
+      {children}
     </SteamTooltip>
   );
 }

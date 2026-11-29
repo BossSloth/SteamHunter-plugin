@@ -4,33 +4,27 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
-import { createPropListRegex, findModuleByExport, findModuleExport } from '@steambrew/client';
-import { FC, PropsWithChildren, ReactNode } from 'react';
-
-// Tab component that is used by the achievements page. Might come in useful later
-/**
- * The Tab component used by Steam's achievements page.
- * Might come in useful later
- * @example
- * <TabComponent tabs={props.tabs} onShowTab={(...e: any[]) => console.log('Clicked tab', e)}></TabComponent>
- */
-export const TabComponent = findModuleByExport((e) => e?.toString?.().includes('bleedGlyphs')).JZ as FC<unknown>;
+import { findModuleByExport, findModuleExport } from '@steambrew/client';
+import { CSSProperties, FC, PropsWithChildren, ReactNode, Ref } from 'react';
 
 export interface SteamTooltipProps extends PropsWithChildren {
   bDisabled?: boolean;
   direction?: 'top' | 'bottom' | 'left' | 'right'; // Default: 'right'
   nDelayShowMS?: number;
+  ref?: Ref<HTMLDivElement>;
   strTooltipClassname?: string;
+  style?: CSSProperties;
   toolTipContent: ReactNode;
 }
 
-// Can be found in library.js
-export const SteamTooltip = findModuleExport(
-  (e?: Function) =>
-    e?.toString !== undefined
-    && createPropListRegex(['children']).test(e.toString())
-    && /tooltipProps:\w/.test(e.toString()),
-) as FC<SteamTooltipProps>;
+// Steam's "Sort by recent activity" button uses the text tooltip in sp.js.
+export const SteamTooltip = findModuleExport((e: unknown) => {
+  if (typeof e !== 'function') return false;
+
+  const source = e.toString();
+
+  return source.includes('tooltipProps') && source.includes('tool-tip-source') && source.includes('toolTipContent');
+}) as FC<SteamTooltipProps>;
 
 interface ControllerFocusableProps extends PropsWithChildren, React.HTMLAttributes<HTMLDivElement> {
   onActivate?(e: unknown): void;

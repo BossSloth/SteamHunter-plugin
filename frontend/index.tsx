@@ -1,13 +1,11 @@
-import { definePlugin, IconsModule } from '@steambrew/client';
-import React from 'react';
+import { definePlugin, IconsModule, Toggle } from '@steambrew/client';
+import React, { type ReactNode, useState } from 'react';
 import { SettingsContent } from 'SettingsContent';
-import { installCreateElementPatches } from './createElementOverride';
+import { AchievementPage } from './components/AchievementPage';
 import { initHltbInjection } from './hltb/HltbInjection';
 
 export default definePlugin(async () => {
   await App.WaitForServicesInitialized();
-
-  installCreateElementPatches();
 
   initHltbInjection();
 
@@ -21,3 +19,47 @@ export default definePlugin(async () => {
     content: <SettingsContent />,
   };
 });
+
+/** @ffi */
+export { patchAchievementSchema, patchUserAchievements } from './patches';
+
+interface SteamHunterAchievementViewProps {
+  readonly appid: number;
+  readonly compareTo: readonly string[];
+  readonly nativeContent: ReactNode;
+}
+
+/** @ffi */
+export function SteamHunterAchievementView({
+  appid,
+  compareTo,
+  nativeContent,
+}: SteamHunterAchievementViewProps): ReactNode {
+  const [showSteam, setShowSteam] = useState(false);
+
+  return (
+    <>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          marginLeft: 'auto',
+          height: '0',
+          position: 'relative',
+          top: showSteam ? '0' : '10px',
+          transition: 'top 0.3s ease',
+        }}
+      >
+        <Toggle
+          value={showSteam}
+          onChange={(value: boolean) => {
+            setShowSteam(value);
+          }}
+        />
+        Show Steam view
+      </div>
+      {showSteam ? nativeContent : <AchievementPage appId={String(appid)} compareTo={compareTo} />}
+    </>
+  );
+}

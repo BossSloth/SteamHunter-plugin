@@ -1,0 +1,22 @@
+diff --git a/dist/index.js b/dist/index.js
+index 9f92cd933c4c14204d737224e14ead9b7ebec824..56a7a9e0ea4a090a17cf5810c44c3b0085c353fc 100755
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1098,7 +1098,7 @@ class FrontendBuild extends MillenniumBuild {
+             astTransforms(FRONTEND_TRANSFORMS),
+             insertMillennium(BuildTarget.Plugin, this.props),
+             ...(Object.keys(env).length > 0 ? [injectProcessEnv(env)] : []),
+-            terser(),
++            ...(this.props.minify ? [terser()] : []),
+         ];
+     }
+     output(isMillennium) {
+@@ -1150,7 +1150,7 @@ class WebkitBuild extends MillenniumBuild {
+             ...(Object.keys(env).length > 0 ? [injectProcessEnv(env)] : []),
+         ];
+         const merged = await withUserPlugins(base);
+-        return [...merged, terser()];
++        return this.props.minify ? [...merged, terser()] : merged;
+     }
+     output(_isMillennium) {
+         return {
