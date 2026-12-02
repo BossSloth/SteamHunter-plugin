@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, PersistOptions } from 'zustand/middleware';
-import { GlobalPreferences, GroupBy, SortBy, ViewSettings } from './components/types';
+import { useShallow } from 'zustand/react/shallow';
+import { AchievementSettings, GlobalPreferences, GroupBy, SortBy, ViewSettings } from './components/types';
 
-interface AchievementState extends GlobalPreferences, ViewSettings {
+interface AchievementState extends AchievementSettings {
   clearDefaults(): void;
   hasCustomDefaults(): boolean;
   resetToDefault(): void;
@@ -14,8 +15,7 @@ interface AchievementState extends GlobalPreferences, ViewSettings {
   savedDefaults: ViewSettings | null;
 }
 
-const defaultsGlobalPreferences: GlobalPreferences = {
-  cacheDurationDays: 90,
+const rowPreferenceDefaults = {
   hideHidden: false,
   showGuides: true,
   showObtainability: true,
@@ -23,6 +23,11 @@ const defaultsGlobalPreferences: GlobalPreferences = {
   showPoints: true,
   showRareAchievementGlow: true,
   showTags: true,
+};
+
+const defaultsGlobalPreferences: GlobalPreferences = {
+  ...rowPreferenceDefaults,
+  cacheDurationDays: 90,
   showHltb: false,
   showHltbPlayerCount: false,
 };
@@ -32,7 +37,6 @@ const standardDefaults: ViewSettings = {
   reverse: false,
   showUnlocked: true,
   sortBy: SortBy.SteamHunters,
-  searchQuery: '',
   preferencesOpen: false,
 };
 
@@ -91,7 +95,6 @@ export const useAchievementStore = create<AchievementState>()(
             reverse: state.reverse,
             showUnlocked: state.showUnlocked,
             sortBy: state.sortBy,
-            searchQuery: '', // Always reset search in defaults
           },
         } as Partial<AchievementState>);
       },
@@ -113,3 +116,12 @@ export const useAchievementStore = create<AchievementState>()(
     persistOptions,
   ),
 );
+
+export type AchievementDisplaySettings = typeof rowPreferenceDefaults;
+const rowPreferenceKeys = Object.keys(rowPreferenceDefaults) as (keyof AchievementDisplaySettings)[];
+
+export function useAchievementDisplaySettings(): AchievementDisplaySettings {
+  return useAchievementStore(useShallow((settings): AchievementDisplaySettings => {
+    return Object.fromEntries(rowPreferenceKeys.map((key) => [key, settings[key]])) as AchievementDisplaySettings;
+  }));
+}

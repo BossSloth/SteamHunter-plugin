@@ -123,9 +123,9 @@ function getRandomImage(images: readonly string[]): string {
 }
 
 export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupProps): JSX.Element {
-  const setPreferences = useAchievementStore((s) => s.setPreferences);
-
   const settings = useAchievementStore();
+  const { setPreferences } = settings;
+  const [previewExpanded, setPreviewExpanded] = useState(true);
 
   const [previewAchievements] = useState<AchievementData[]>(() => {
     const images = processedGroup.groupAchievements.map((achievement) => achievement.strImage);
@@ -243,11 +243,9 @@ export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupPr
               title={PREVIEW_GROUP.name}
               achievements={previewAchievements}
               totalPoints={previewAchievements.reduce((acc, achievement) => acc + achievement.points, 0)}
-              isExpanded
+              isExpanded={previewExpanded}
               gameInfo={PREVIEW_GAME_INFO}
-              onExpandChange={(): void => {
-                /* empty */
-              }}
+              onExpandChange={setPreviewExpanded}
             />
           </div>
         </div>

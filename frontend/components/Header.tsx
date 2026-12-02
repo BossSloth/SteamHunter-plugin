@@ -11,9 +11,11 @@ interface HeaderProps {
   onCacheCleared(): void;
   onExpandAllClick(): void;
   onPreferencesClick(): void;
+  onSearchChange(query: string): void;
   readonly achievementCount: number;
   readonly allGroupsExpanded: boolean;
   readonly appId: string;
+  readonly searchQuery: string;
 }
 
 // eslint-disable-next-line max-lines-per-function
@@ -23,7 +25,9 @@ export function Header({
   allGroupsExpanded,
   onCacheCleared,
   onPreferencesClick,
+  onSearchChange,
   appId,
+  searchQuery,
 }: HeaderProps): JSX.Element {
   const viewSettings = useAchievementStore();
   const hasCustomDefaults = useAchievementStore((s) => s.hasCustomDefaults());
@@ -34,6 +38,7 @@ export function Header({
 
   function handleResetDefaults(): void {
     viewSettings.clearDefaults();
+    onSearchChange('');
   }
 
   return (
@@ -46,9 +51,9 @@ export function Header({
       <Focusable className="header-top-row">
         <div className="search-container">
           <TextField
-            value={viewSettings.searchQuery ?? ''}
+            value={searchQuery}
             onChange={(e) => {
-              viewSettings.setViewSettings({ searchQuery: e.target.value });
+              onSearchChange(e.target.value);
             }}
             // @ts-expect-error placeholder does exist
             placeholder="Search achievements..."

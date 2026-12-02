@@ -2,7 +2,7 @@ import { findClass } from '@steambrew/client';
 import React, { JSX, useMemo } from 'react';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementProgressBar, SteamLink } from '../SteamComponents';
-import { useAchievementStore } from '../stores';
+import { useAchievementDisplaySettings, useAchievementStore } from '../stores';
 import { AchievementItem } from './AchievementItem';
 import { AchievementIcon, PointsIcon } from './Icons';
 import { AchievementData, AchievementGroupData, SteamGameInfo } from './types';
@@ -14,7 +14,7 @@ interface AchievementGroupProps {
   readonly comparison?: FriendAchievementComparison;
   readonly gameInfo: SteamGameInfo;
   readonly groupInfo: AchievementGroupData;
-  readonly isExpanded?: boolean;
+  readonly isExpanded: boolean;
   readonly title?: string;
   readonly totalPoints: number;
 }
@@ -27,25 +27,13 @@ export const AchievementGroup = React.memo(
     achievements,
     comparison,
     totalPoints,
-    isExpanded = false,
+    isExpanded,
     gameInfo,
     onExpandChange,
   }: AchievementGroupProps): JSX.Element => {
-    const settings = useAchievementStore();
-
-    const [expanded, setExpanded] = React.useState(isExpanded);
-
-    React.useEffect(() => {
-      // eslint-disable-next-line @eslint-react/set-state-in-effect -- Sync expand-all changes while retaining local preview toggles.
-      setExpanded(isExpanded);
-    }, [isExpanded]);
-
-    function handleExpand(newExpanded: boolean): void {
-      setExpanded(newExpanded);
-      onExpandChange(newExpanded);
-    }
-
-    const { dlcAppId, dlcAppName, name } = groupInfo;
+    const display = useAchievementDisplaySettings();
+    const showUnlocked = useAchievementStore((settings) => settings.showUnlocked);
+    const { bannerUrl, dlcAppId, dlcAppName, name } = groupInfo;
     const isUnownedDlc = dlcAppId !== undefined && groupInfo.isUnownedDlc === true;
 
     const groupTitle = useMemo(() => {
@@ -67,21 +55,33 @@ export const AchievementGroup = React.memo(
       };
     }, [achievements]);
 
+    const rows = useMemo(() => {
+      if (!isExpanded) return null;
+
+      return (
+        <div className="group-content">
+          {achievements.map((achievement) => (
+            <AchievementItem key={achievement.apiName} achievement={achievement} comparison={comparison} display={display} />
+          ))}
+        </div>
+      );
+    }, [achievements, comparison, display, isExpanded]);
+
     return (
       <div
         className={`achievement-group${dlcAppId !== undefined ? ' achievement-group--dlc' : ''}${isUnownedDlc ? ' achievement-group--unowned' : ''}`}
       >
         <ControllerFocusable
           onClick={() => {
-            handleExpand(!expanded);
+            onExpandChange(!isExpanded);
           }}
-          onOKActionDescription={expanded ? 'Collapse' : 'Expand'}
+          onOKActionDescription={isExpanded ? 'Collapse' : 'Expand'}
         >
           <div className="group-header">
             <div className="group-info">
-              {groupInfo.bannerUrl !== undefined && (
+              {bannerUrl !== undefined && (
                 <img
-                  src={groupInfo.bannerUrl}
+                  src={bannerUrl}
                   alt={groupTitle}
                   className="group-image"
                   onClick={(e) => {
@@ -130,7 +130,7 @@ export const AchievementGroup = React.memo(
                   <div
                     className={`progress-container ${fullCompleted ? 'progress-complete' : ''}`}
                     style={{
-                      display: settings.showUnlocked && achievements.length > 0 ? 'flex' : 'none',
+                      display: showUnlocked && achievements.length > 0 ? 'flex' : 'none',
                     }}
                   >
                     {fullCompleted && <AchievementIcon />}
@@ -152,21 +152,15 @@ export const AchievementGroup = React.memo(
             <div className="group-right">
               <div className="group-stats">
                 <span>
-                  {`${achievements.length} achievements${settings.showPoints ? ` worth ${totalPoints}` : ''}`}
-                  {settings.showPoints && <PointsIcon />}
+                  {`${achievements.length} achievements${display.showPoints ? ` worth ${totalPoints}` : ''}`}
+                  {display.showPoints && <PointsIcon />}
                 </span>
-                <span className="expand-button">{expanded ? '▼' : '▶'}</span>
+                <span className="expand-button">{isExpanded ? '▼' : '▶'}</span>
               </div>
             </div>
           </div>
         </ControllerFocusable>
-        {expanded && (
-          <div className="group-content">
-            {achievements.map((achievement) => (
-              <AchievementItem key={achievement.apiName} achievement={achievement} comparison={comparison} />
-            ))}
-          </div>
-        )}
+        {rows}
       </div>
     );
   },

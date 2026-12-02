@@ -22,15 +22,12 @@ export function Tooltip({
   const isCard = variant === 'card';
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const showEventRef = useRef(new MouseEvent('mouseover', { bubbles: true }));
-  const hideEventRef = useRef(new MouseEvent('mouseout', { bubbles: true }));
-
   useImperativeHandle(ref, () => ({
     show(): void {
-      containerRef.current?.dispatchEvent(showEventRef.current);
+      containerRef.current?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     },
     hide(): void {
-      containerRef.current?.dispatchEvent(hideEventRef.current);
+      containerRef.current?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     },
   }));
 
@@ -41,11 +38,11 @@ export function Tooltip({
     if (element === null) return undefined;
 
     function handleFocus(): void {
-      element?.dispatchEvent(showEventRef.current);
+      element?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     }
 
     function handleBlur(): void {
-      element?.dispatchEvent(hideEventRef.current);
+      element?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
     }
 
     element.addEventListener('vgp_onfocus', handleFocus);

@@ -102,7 +102,6 @@ export interface ViewSettings {
   groupBy: GroupBy;
   preferencesOpen: boolean;
   reverse: boolean;
-  searchQuery?: string;
   showUnlocked: boolean;
   sortBy: SortBy;
 }

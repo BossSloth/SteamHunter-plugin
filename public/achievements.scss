@@ -340,8 +340,8 @@ $danger-color: #e63946;
 
   .group-content {
     animation: slideDown 0.3s ease-out;
+    display: flow-root;
     padding-bottom: 5px;
-    content-visibility: auto;
   }
 
   .date {

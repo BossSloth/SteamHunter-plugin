@@ -2,14 +2,15 @@ import React, { JSX, useEffect, useRef } from 'react';
 import { SteamLocale } from 'shared';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementIcon, SteamIconCss } from '../SteamComponents';
-import { useAchievementStore } from '../stores';
+import { AchievementDisplaySettings, useAchievementStore } from '../stores';
 import { GuideIcon, PointsIcon, UsersIcon } from './Icons';
 import { Tooltip, TooltipRef } from './Tooltip';
-import { AchievementData, AchievementSettings, Obtainability, ObtainabilityNames, SortBy } from './types';
+import { AchievementData, Obtainability, ObtainabilityNames, SortBy } from './types';
 
 interface AchievementItemProps {
   readonly achievement: AchievementData;
   readonly comparison?: FriendAchievementComparison;
+  readonly display: AchievementDisplaySettings;
 }
 
 const percentageFormatter = new Intl.NumberFormat(SteamLocale, {
@@ -54,7 +55,7 @@ function AchievementExtraInfo({
   settings,
 }: {
   readonly achievement: AchievementData;
-  readonly settings: AchievementSettings;
+  readonly settings: AchievementDisplaySettings;
 }): JSX.Element | null {
   return (
     <div className="achievement-extra-info">
@@ -103,55 +104,38 @@ function AchievementExtraInfo({
 
 function TooltipAchievementItem({
   achievement,
-  sortedBy,
+  showingSteamPercentage,
 }: {
   readonly achievement: AchievementData;
-  readonly sortedBy: SortBy;
+  readonly showingSteamPercentage: boolean;
 }): JSX.Element {
   const rarityClass = getRarityClass(achievement.localPercentage);
-  const usedPercentage = sortedBy === SortBy.Steam ? achievement.localPercentage : achievement.steamPercentage;
+  const usedPercentage = showingSteamPercentage ? achievement.localPercentage : achievement.steamPercentage;
 
   return (
     <>
       <strong className={`steam-hunters-percentage ${rarityClass}`}>{rarityClass}</strong>
       <br />
       <span>
-        {percentageFormatter.format(usedPercentage / 100)} on {sortedBy === SortBy.Steam ? 'Steam Hunters' : 'Steam'}
+        {percentageFormatter.format(usedPercentage / 100)} on {showingSteamPercentage ? 'Steam Hunters' : 'Steam'}
       </span>
     </>
   );
 }
 
-function AchievementHoverIcon({
+function AchievementCardContent({
   achievement,
   glow,
-  isHidden,
   percentage,
 }: {
   readonly achievement: AchievementData;
   readonly glow: boolean;
-  readonly isHidden: boolean;
   readonly percentage: number;
 }): JSX.Element {
-  const style: SteamIconCss = { '--icon-size': '64px', borderRadius: '5px' };
-  if (isHidden) {
-    style.filter = 'blur(5px)';
-  }
-
-  const icon = (
-    <SteamAchievementIcon
-      alt={isHidden ? 'Hidden Achievement' : achievement.name}
-      imgURL={achievement.strImage}
-      glow={glow}
-      hideNativeTooltip
-      style={style}
-    />
-  );
-  if (isHidden) return icon;
-
   const { unlockedDate } = achievement;
   const rarityClass = getRarityClass(achievement.localPercentage);
-  const content = (
+
+  return (
     <>
       <div className="steam-hunters-achievement-tooltip-intro">
         <SteamAchievementIcon
@@ -188,21 +172,51 @@ function AchievementHoverIcon({
       </div>
     </>
   );
+}
+
+const iconStyle: SteamIconCss = { '--icon-size': '64px', borderRadius: '5px' };
+const hiddenIconStyle: SteamIconCss = { ...iconStyle, filter: 'blur(5px)' };
+
+function AchievementHoverIcon({
+  achievement,
+  glow,
+  isHidden,
+  percentage,
+}: {
+  readonly achievement: AchievementData;
+  readonly glow: boolean;
+  readonly isHidden: boolean;
+  readonly percentage: number;
+}): JSX.Element {
+  const icon = (
+    <SteamAchievementIcon
+      alt={isHidden ? 'Hidden Achievement' : achievement.name}
+      imgURL={achievement.strImage}
+      glow={glow}
+      hideNativeTooltip
+      style={isHidden ? hiddenIconStyle : iconStyle}
+    />
+  );
+  if (isHidden) return icon;
 
   return (
-    <Tooltip variant="card" showTooltipOnControllerFocus={false} toolTipContent={content}>
+    <Tooltip
+      variant="card"
+      showTooltipOnControllerFocus={false}
+      toolTipContent={<AchievementCardContent achievement={achievement} glow={glow} percentage={percentage} />}
+    >
       {icon}
     </Tooltip>
   );
 }
 
-export const AchievementItem = React.memo(({ achievement }: AchievementItemProps): JSX.Element => {
-  const settings = useAchievementStore();
+export const AchievementItem = React.memo(({ achievement, display: settings }: AchievementItemProps): JSX.Element => {
   const [revealed, setRevealed] = React.useState(false);
   const percentageTooltipRef = useRef<TooltipRef>(null);
+  const showSteamPercentage = useAchievementStore((state) => state.sortBy === SortBy.Steam);
 
   const rarityClass = getRarityClass(achievement.localPercentage);
-  const usedPercentage = settings.sortBy === SortBy.Steam ? achievement.steamPercentage : achievement.localPercentage;
+  const usedPercentage = showSteamPercentage ? achievement.steamPercentage : achievement.localPercentage;
 
   useEffect(() => {
     // eslint-disable-next-line @eslint-react/set-state-in-effect -- This hides manually revealed spoilers again when the preference changes and is a valid set use
@@ -261,7 +275,9 @@ export const AchievementItem = React.memo(({ achievement }: AchievementItemProps
 
               <Tooltip
                 ref={percentageTooltipRef}
-                toolTipContent={<TooltipAchievementItem achievement={achievement} sortedBy={settings.sortBy} />}
+                toolTipContent={
+                  <TooltipAchievementItem achievement={achievement} showingSteamPercentage={showSteamPercentage} />
+                }
               >
                 <span className={`steam-hunters-percentage ${rarityClass}`}>
                   {percentageFormatter.format(usedPercentage / 100)}

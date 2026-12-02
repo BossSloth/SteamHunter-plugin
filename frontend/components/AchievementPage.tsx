@@ -1,5 +1,5 @@
 import { Spinner } from '@steambrew/client';
-import React, { JSX, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { JSX, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { AchievementDataHook, useAchievementData } from '../hooks/useAchievementData';
 import { FriendAchievementComparison, useFriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { useAchievementStore } from '../stores';
@@ -16,49 +16,25 @@ interface AchievementPageProps {
   readonly compareTo: readonly string[];
 }
 
-function filterAndSortAchievements(
-  achievements: AchievementData[],
-  settings: ViewSettings,
-  groupName: string,
-): AchievementData[] {
-  const { sortBy, reverse, showUnlocked, searchQuery } = settings;
+function sortAchievements(achievements: AchievementData[], sortBy: SortBy, reverse: boolean): AchievementData[] {
+  if (sortBy === SortBy.Default) return achievements;
 
-  return achievements
-    .filter((achievement) => {
-      // Filter by search query
-      if (searchQuery !== undefined) {
-        const query = searchQuery.toLowerCase();
-
-        return (
-          achievement.name.toLowerCase().includes(query)
-          || achievement.description.toLowerCase().includes(query)
-          || (achievement.tags !== undefined
-            && Object.keys(achievement.tags).some((tag) => tag.toLowerCase().includes(query)))
-          || groupName.toLowerCase().includes(query)
-        );
-      }
-
-      return true;
-    })
-    .filter((achievement) => showUnlocked || !achievement.unlocked)
-    .sort((a, b) => {
-      switch (sortBy) {
-        case SortBy.Default:
-          return 0;
-        case SortBy.SteamHunters:
-          return reverse ? a.localPercentage - b.localPercentage : b.localPercentage - a.localPercentage;
-        case SortBy.Steam:
-          return reverse ? a.steamPercentage - b.steamPercentage : b.steamPercentage - a.steamPercentage;
-        case SortBy.Name:
-          return reverse ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name);
-        case SortBy.Date:
-          return reverse
-            ? (a.unlockedDate?.getTime() ?? Infinity) - (b.unlockedDate?.getTime() ?? Infinity)
-            : (b.unlockedDate?.getTime() ?? 0) - (a.unlockedDate?.getTime() ?? 0);
-        default:
-          return 0;
-      }
-    });
+  return achievements.sort((a, b) => {
+    switch (sortBy) {
+      case SortBy.SteamHunters:
+        return reverse ? a.localPercentage - b.localPercentage : b.localPercentage - a.localPercentage;
+      case SortBy.Steam:
+        return reverse ? a.steamPercentage - b.steamPercentage : b.steamPercentage - a.steamPercentage;
+      case SortBy.Name:
+        return reverse ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name);
+      case SortBy.Date:
+        return reverse
+          ? (a.unlockedDate?.getTime() ?? Infinity) - (b.unlockedDate?.getTime() ?? Infinity)
+          : (b.unlockedDate?.getTime() ?? 0) - (a.unlockedDate?.getTime() ?? 0);
+      default:
+        return 0;
+    }
+  });
 }
 
 function getGroupedAchievements(
@@ -66,8 +42,6 @@ function getGroupedAchievements(
   groups: AchievementGroupData[],
   groupBy: GroupBy,
 ): AchievementGroupData[] {
-  // if (!groups || !achievements) return [];
-
   const baseBannerUrl = groups[0]?.bannerUrl;
   const baseReleaseDate = groups[0]?.releaseDate;
 
@@ -120,156 +94,164 @@ function getGroupedAchievements(
 export interface ProcessedGroup {
   group: AchievementGroupData;
   groupAchievements: AchievementData[];
+  key: string;
   totalPoints: number;
 }
 
 interface AchievementContentProps {
   onCacheCleared(): void;
+  onSearchChange(query: string): void;
   readonly appId: string;
   readonly comparison?: FriendAchievementComparison;
   readonly data: AchievementDataHook;
+  readonly searchQuery: string;
 }
 
-function useAchievementGrouping(data: AchievementDataHook, viewSettings: ViewSettings): ProcessedGroup[] {
-  const { groupBy } = viewSettings;
+function useAchievementGrouping(
+  data: AchievementDataHook,
+  viewSettings: ViewSettings,
+  searchQuery: string,
+): ProcessedGroup[] {
+  const { groupBy, sortBy, reverse, showUnlocked } = viewSettings;
 
-  const achievementMap = useMemo(() => {
-    return new Map(data.achievements.map((a) => [a.apiName, a]));
-  }, [data.achievements]);
+  const sortedGroups = useMemo(() => {
+    const byApiName = new Map(data.achievements.map((achievement) => [achievement.apiName, achievement]));
 
-  const groupedAchievements = useMemo(
-    () => getGroupedAchievements(data.achievements, data.groups, groupBy),
-    [data.achievements, data.groups, groupBy],
-  );
-
-  const getAchievementsForGroup = useCallback(
-    (apiNames: string[]): AchievementData[] => {
-      const result: AchievementData[] = [];
-      for (const apiName of apiNames) {
-        const achievement = achievementMap.get(apiName);
-        if (achievement) {
-          result.push(achievement);
-        }
-      }
-
-      return result;
-    },
-    [achievementMap],
-  );
-
-  return useMemo(() => {
-    return groupedAchievements.map((group) => {
-      const groupAchievements = filterAndSortAchievements(
-        getAchievementsForGroup(group.achievementApiNames),
-        viewSettings,
-        group.name ?? '',
-      );
-      const totalPoints = groupAchievements.reduce((sum, a) => sum + a.points, 0);
-
-      return { group, groupAchievements, totalPoints };
-    });
-  }, [groupedAchievements, getAchievementsForGroup, viewSettings]);
-}
-
-const AchievementContent = React.memo(
-  ({ onCacheCleared, data, appId, comparison }: AchievementContentProps): JSX.Element => {
-    const settings = useAchievementStore();
-    const [showPreferences, setShowPreferences] = useState(false);
-    const processedGroups = useAchievementGrouping(data, settings);
-    const [expansionOverrides, setExpansionOverrides] = useState(() => new Map<string, boolean>());
-    const groups = processedGroups.map((processedGroup, index) => {
-      const key = `${settings.groupBy}:${index}`;
+    return getGroupedAchievements(data.achievements, data.groups, groupBy).map((group, index) => {
+      const achievements = group.achievementApiNames.map((name) => byApiName.get(name)).filter((a) => a !== undefined);
 
       return {
-        ...processedGroup,
-        key,
-        isExpanded: expansionOverrides.get(key) ?? processedGroup.group.isUnownedDlc !== true,
+        group,
+        // Keep the base/DLC rows mounted when switching between grouping modes that share them.
+        key: groupBy === GroupBy.Unlocked ? `unlocked:${index}` : `source:${Math.max(0, data.groups.indexOf(group))}`,
+        achievements: sortAchievements(achievements, sortBy, reverse),
       };
     });
-    const allGroupsExpanded = groups.every((group) => group.isExpanded);
+  }, [data.achievements, data.groups, groupBy, sortBy, reverse]);
 
-    function handleGroupExpand(key: string, isExpanded: boolean): void {
-      setExpansionOverrides((prev) => new Map(prev).set(key, isExpanded));
-    }
+  return useMemo(() => {
+    const query = searchQuery.toLowerCase();
 
-    function handleExpandAllClick(): void {
-      setExpansionOverrides((prev) => {
-        const next = new Map(prev);
-        for (const { key } of groups) {
-          next.set(key, !allGroupsExpanded);
-        }
+    return sortedGroups.map(({ group, key, achievements }) => {
+      const matchesGroup = (group.name ?? '').toLowerCase().includes(query);
+      const groupAchievements =
+        matchesGroup && showUnlocked
+          ? achievements
+          : achievements.filter(
+              (achievement) =>
+                (showUnlocked || !achievement.unlocked)
+                && (matchesGroup
+                  || achievement.name.toLowerCase().includes(query)
+                  || achievement.description.toLowerCase().includes(query)
+                  || (achievement.tags !== undefined
+                    && Object.keys(achievement.tags).some((tag) => tag.toLowerCase().includes(query)))),
+            );
+      const totalPoints = groupAchievements.reduce((sum, a) => sum + a.points, 0);
 
-        return next;
-      });
-    }
+      return { group, groupAchievements, key, totalPoints };
+    });
+  }, [sortedGroups, showUnlocked, searchQuery]);
+}
 
-    return (
-      <>
-        <Header
-          achievementCount={data.achievements.length}
-          onExpandAllClick={handleExpandAllClick}
-          allGroupsExpanded={allGroupsExpanded}
-          onCacheCleared={onCacheCleared}
-          onPreferencesClick={() => {
-            setShowPreferences(true);
+function AchievementContent({
+  onCacheCleared,
+  onSearchChange,
+  data,
+  appId,
+  comparison,
+  searchQuery,
+}: AchievementContentProps): JSX.Element {
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const viewSettings = useAchievementStore();
+  const [showPreferences, setShowPreferences] = useState(false);
+  const processedGroups = useAchievementGrouping(data, viewSettings, deferredSearchQuery);
+  const [expansionOverrides, setExpansionOverrides] = useState(() => new Map<string, boolean>());
+  const groups = processedGroups.map((processedGroup) => {
+    const expansionKey = `${viewSettings.groupBy}:${processedGroup.key}`;
+
+    return {
+      ...processedGroup,
+      expansionKey,
+      isExpanded: expansionOverrides.get(expansionKey) ?? processedGroup.group.isUnownedDlc !== true,
+    };
+  });
+  const allGroupsExpanded = groups.every((group) => group.isExpanded);
+  const previewGroup = processedGroups[0];
+
+  function handleExpandAllClick(): void {
+    setExpansionOverrides((prev) => {
+      const next = new Map(prev);
+      for (const { expansionKey } of groups) {
+        next.set(expansionKey, !allGroupsExpanded);
+      }
+
+      return next;
+    });
+  }
+
+  return (
+    <>
+      <Header
+        achievementCount={data.achievements.length}
+        onExpandAllClick={handleExpandAllClick}
+        allGroupsExpanded={allGroupsExpanded}
+        onCacheCleared={onCacheCleared}
+        onPreferencesClick={() => {
+          setShowPreferences(true);
+        }}
+        appId={appId}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+      />
+
+      {showPreferences && previewGroup !== undefined && (
+        <PreferencesPopup
+          onClose={() => {
+            setShowPreferences(false);
           }}
-          appId={appId}
+          processedGroup={previewGroup}
         />
+      )}
 
-        {showPreferences && (
-          <PreferencesPopup
-            onClose={() => {
-              setShowPreferences(false);
+      <div className="achievement-groups">
+        {groups.map(({ group, groupAchievements, totalPoints, key, expansionKey, isExpanded }) => (
+          <AchievementGroup
+            key={key}
+            groupInfo={group}
+            title={group.name}
+            achievements={groupAchievements}
+            comparison={comparison}
+            totalPoints={totalPoints}
+            isExpanded={isExpanded}
+            gameInfo={data.gameInfo}
+            onExpandChange={(expanded) => {
+              setExpansionOverrides((prev) => new Map(prev).set(expansionKey, expanded));
             }}
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            processedGroup={processedGroups[0]!}
           />
-        )}
-
-        <div className="achievement-groups">
-          {groups.map(({ group, groupAchievements, totalPoints, key, isExpanded }) => (
-            <AchievementGroup
-              key={key}
-              groupInfo={group}
-              title={group.name}
-              achievements={groupAchievements}
-              comparison={comparison}
-              totalPoints={totalPoints}
-              isExpanded={isExpanded}
-              gameInfo={data.gameInfo}
-              onExpandChange={(expanded) => {
-                handleGroupExpand(key, expanded);
-              }}
-            />
-          ))}
-        </div>
-      </>
-    );
-  },
-);
+        ))}
+      </div>
+    </>
+  );
+}
 
 export function AchievementPage({ appId, compareTo }: AchievementPageProps): JSX.Element {
   return (
     <ErrorBoundary>
-      <AchievementPageContent appId={appId} compareTo={compareTo} />
+      <AchievementPageContent key={appId} appId={appId} compareTo={compareTo} />
     </ErrorBoundary>
   );
 }
 
 function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX.Element {
+  const [searchQuery, setSearchQuery] = useState('');
   const data = useAchievementData(appId);
   const comparison = useFriendAchievementComparison(appId, compareTo);
-  const { silentReload } = data;
+  const { reload, silentReload } = data;
   const resetToDefault = useAchievementStore((s) => s.resetToDefault);
-  const domElementRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     resetToDefault();
   }, [appId, resetToDefault]);
-
-  function handleCacheCleared(): void {
-    data.reload();
-  }
 
   useEffect(() => {
     const achievementSubscriber = SteamClient.GameSessions.RegisterForAchievementNotification(() => {
@@ -286,13 +268,20 @@ function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX
   }
 
   return (
-    <div className="steam-hunters-achievements-page" ref={domElementRef}>
+    <div className="steam-hunters-achievements-page">
       {data.loading ? (
         <Spinner className="steam-hunters-spinner" />
       ) : (
         <>
           <Styles />
-          <AchievementContent data={data} onCacheCleared={handleCacheCleared} appId={appId} comparison={comparison} />
+          <AchievementContent
+            data={data}
+            onCacheCleared={reload}
+            onSearchChange={setSearchQuery}
+            appId={appId}
+            comparison={comparison}
+            searchQuery={searchQuery}
+          />
         </>
       )}
     </div>

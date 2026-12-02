@@ -14,29 +14,32 @@ export interface AchievementDataHook {
 }
 
 async function enrichGroups(
-  appId: string,
+  appId: number,
   groups: AchievementGroupData[],
   updates?: ScrapedUpdate[],
 ): Promise<AchievementGroupData[]> {
   let ownedDlcAppIds: Set<number> | undefined;
   if (groups.some((group) => group.dlcAppId !== undefined)) {
     try {
-      const { vecDLC } = await appDetailsStore.RequestAppDetails(Number(appId));
+      const { vecDLC } = await appDetailsStore.RequestAppDetails(appId);
       ownedDlcAppIds = new Set(vecDLC.map((dlc) => dlc.unAppID));
     } catch (error) {
       console.error('Failed to load owned DLC:', error);
     }
   }
 
-  return groups.map((group, index) => {
-    const releaseDate = updates?.[index + 1]?.displayReleaseDate;
+  const baseBanner = getBannerImage(appId);
+
+  return Promise.all(groups.map(async (group, index) => {
+    const releaseDate = updates?.[index]?.displayReleaseDate;
 
     return {
       ...group,
+      bannerUrl: await (group.dlcAppId === undefined ? baseBanner : getBannerImage(group.dlcAppId)),
       isUnownedDlc: group.dlcAppId !== undefined && ownedDlcAppIds?.has(group.dlcAppId) === false,
       releaseDate: releaseDate !== undefined ? new Date(releaseDate) : undefined,
     };
-  });
+  }));
 }
 
 export function useAchievementData(appId: string): AchievementDataHook {
@@ -45,14 +48,12 @@ export function useAchievementData(appId: string): AchievementDataHook {
   const [gameInfo, setGameInfo] = useState({} as SteamGameInfo);
   const [errors, setErrors] = useState<Error[]>([]);
   const [loading, setLoading] = useState(true);
-  const [reloadTrigger, setReloadTrigger] = useState(0);
-  const [silentReloadTrigger, setSilentReloadTrigger] = useState(0);
+  const [loadVersion, setLoadVersion] = useState(0);
 
-  const loadData = useCallback(
-    async (silent: boolean) => {
-      if (!silent) {
-        setLoading(true);
-      }
+  useEffect(() => {
+    let active = true;
+
+    async function loadData(): Promise<void> {
       try {
         // prettier-ignore
         const [
@@ -72,7 +73,6 @@ export function useAchievementData(appId: string): AchievementDataHook {
           }),
           SteamClient.Apps.GetMyAchievementsForApp(appId).then(res => res.data.rgAchievements),
         ]);
-
         // Validate data
         if (!groupsData) throw new Error('Failed to load groups');
         if (!achievementsData) throw new Error('Failed to load achievements');
@@ -109,48 +109,40 @@ export function useAchievementData(appId: string): AchievementDataHook {
           .filter((achievement) => !allGroupAchievements.has(achievement.apiName))
           .map((achievement) => achievement.apiName);
 
-        const baseGameReleaseDate = scrapedData?.updates ? scrapedData.updates[0]?.displayReleaseDate : undefined;
-
-        const baseGameGroup: AchievementGroupData = {
-          name: undefined,
-          achievementApiNames: baseGameAchievements,
-          releaseDate: baseGameReleaseDate !== undefined ? new Date(baseGameReleaseDate) : undefined,
-          bannerUrl: await getBannerImage(Number(appId)),
-        };
-
-        const updatedGroupsData = await enrichGroups(appId, groupsData, scrapedData?.updates);
+        const updatedGroups = await enrichGroups(
+          Number(appId),
+          [{ achievementApiNames: baseGameAchievements }, ...groupsData],
+          scrapedData?.updates,
+        );
+        if (!active) return;
 
         setErrors([]);
         setAchievements(updatedAchievements);
-        setGroups([baseGameGroup, ...updatedGroupsData]);
+        setGroups(updatedGroups);
         setGameInfo(gameInfoData);
       } catch (error) {
         console.error('Error loading achievement data:', error);
-        setErrors((prev) => [...prev, error as Error]);
+        if (active) setErrors((prev) => [...prev, error as Error]);
       } finally {
-        if (!silent) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
-    },
-    [appId],
-  );
+    }
 
-  useEffect(() => {
-    loadData(false);
-  }, [loadData, reloadTrigger]);
+    loadData();
 
-  useEffect(() => {
-    loadData(true);
-  }, [loadData, silentReloadTrigger]);
-
-  const reload = useCallback(() => {
-    setReloadTrigger((prev) => prev + 1);
-  }, []);
+    return (): void => {
+      active = false;
+    };
+  }, [appId, loadVersion]);
 
   const silentReload = useCallback(() => {
-    setSilentReloadTrigger((prev) => prev + 1);
+    setLoadVersion((version) => version + 1);
   }, []);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    silentReload();
+  }, [silentReload]);
 
   return { achievements, groups, gameInfo, errors, loading, reload, silentReload };
 }
