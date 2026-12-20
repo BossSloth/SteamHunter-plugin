@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
-import { FooterLegendProps, GamepadButton, findModuleByExport, findModuleExport } from '@steambrew/client';
+import { FooterLegendProps, GamepadButton, findModuleExport } from '@steambrew/client';
 import { CSSProperties, FC, HTMLAttributes, PropsWithChildren, ReactNode, Ref } from 'react';
 
 export interface SteamTooltipProps extends PropsWithChildren {
@@ -18,7 +18,6 @@ export interface SteamTooltipProps extends PropsWithChildren {
   toolTipContent: ReactNode;
 }
 
-// Steam's "Sort by recent activity" button uses the text tooltip in sp.js.
 export const SteamTooltip = findModuleExport((e: unknown) => {
   if (typeof e !== 'function') return false;
 
@@ -45,23 +44,9 @@ interface ControllerFocusableProps extends PropsWithChildren, React.HTMLAttribut
   ref?: Ref<HTMLDivElement>;
 }
 
-const focusableModule: object | undefined = findModuleByExport(
-  (e) =>
-    typeof e === 'function'
-    && e.toString().includes('forwardRef') === true
-    && e.toString().includes('virtualKeyboardProps') === true
-    && e.toString().includes('refKeyboardHandle') === true,
-);
-
-const createFocusable = Object.values(focusableModule ?? {}).find(
-  (e) =>
-    typeof e === 'function'
-    && e.toString().includes('forwardRef') === true
-    && e.toString().includes('virtualKeyboardProps') === false,
-) as ((tagName: 'div') => FC<ControllerFocusableProps>) | undefined;
-
-export const ControllerFocusable =
-  createFocusable?.('div') ?? ((async (props) => props.children) as FC<ControllerFocusableProps>);
+export const ControllerFocusable = findModuleExport(
+  (_, name) => name === 'SteamHunterControllerFocusable',
+) as FC<ControllerFocusableProps>;
 
 export const SteamLink =
   (findModuleExport(
@@ -83,17 +68,9 @@ export interface SteamAchievementIconProps extends HTMLAttributes<HTMLDivElement
   style?: SteamIconCss;
 }
 
-export const SteamAchievementIcon = findModuleExport((value: unknown) => {
-  if (typeof value !== 'function') return false;
-
-  const source = value.toString();
-
-  return (
-    source.includes('hideNativeTooltip')
-    && source.includes('.RareAchievementIconGlowContainerRoot')
-    && source.includes('.RareAchievementNoAnimation')
-  );
-}) as FC<SteamAchievementIconProps>;
+export const SteamAchievementIcon = findModuleExport(
+  (_, name) => name === 'SteamHunterAchievementIcon',
+) as FC<SteamAchievementIconProps>;
 
 interface SteamAchievementProgressBarProps {
   className?: string;
@@ -102,10 +79,6 @@ interface SteamAchievementProgressBarProps {
   small?: boolean;
 }
 
-export const SteamAchievementProgressBar = findModuleExport((value: unknown) => {
-  if (typeof value !== 'function') return false;
-
-  const source = value.toString();
-
-  return source.includes('.AchievementProgressBar') && source.includes('nPercent') && source.includes('dlc');
-}) as FC<SteamAchievementProgressBarProps>;
+export const SteamAchievementProgressBar = findModuleExport(
+  (_, name) => name === 'SteamHunterAchievementProgressBar',
+) as FC<SteamAchievementProgressBarProps>;

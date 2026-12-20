@@ -148,48 +148,49 @@ function on_load()
     millennium.ready()
 end
 
-local function achievement_body_patch()
-    -- Capture the original body and its context, shared by desktop and gamepad panels.
-    local pattern =
-        [=[(\.OverlayPinned,[\w$]+&&[\w$]+\.DesktopPanel\),[^;]{0,300}?)]=] ..
-        [=[(\(0,([\w$]+)\.jsxs\)\([\w$]+\.[\w$]+,\{direction:"column",gap:"5",children:\[[^;]{0,200}?\.OverlayHidden:void 0,[^;]{0,250}?typeFilter:[\w$]+,compareTo:([\w$]+)\}\)\]\}\))]=] ..
-        [=[(\]\}\);return\(0,[\w$]+\.jsx\)\([\w$]+\.[\w$]+,\{value:([\w$]+),children:)]=]
-
+local function chunk_patch(pattern, replace)
     return {
-        file = [[sp\.js]],
+        file = [[chunk~[0-9a-f]+\.js]],
         find = pattern,
-        transforms = {
-            {
-                match = pattern,
-                replace = [=[\1((View)=>\6.isPanel&&!\6.isOverlayPinned&&\6.viewersteamid&&\6.targetsteamid===\6.viewersteamid&&View?(0,\3.jsx)(View,{appid:\6.appid,targetSteamId:\6.targetsteamid,viewerSteamId:\6.viewersteamid,compareTo:\4,nativeContent:\2},\6.appid):\2)(#{{self}}?.SteamHunterAchievementView)\5]=],
-            },
-        },
+        transforms = { { match = pattern, replace = replace } },
     }
 end
 
 local function get_patches()
+    -- Capture the original body and its context, shared by desktop and gamepad panels.
+    local body =
+        [=[(\(0,([\w$]+)\.jsxs\)\([\w$]+,\{direction:`column`,gap:\{[^}]+\},children:\[]=] ..
+        [=[[^;]{0,180}?setTypeFilter:[\w$]+,[^;]{0,180}?typeFilter:[\w$]+,unlockedSort:[\w$]+,compareTo:([\w$]+)\}\)\]\}\))]=] ..
+        [=[(\]\}\)\}\);return\(0,[\w$]+\.jsx\)\([\w$]+,\{value:([\w$]+),children:\(0,[\w$]+\.jsx\)\([\w$]+,\{pinnedAchievements:)]=]
+
     return {
-        {
-            find = [[\.order-\w+\.order\);return\{appid:\w+,language:\w+,groups:\w+,schema_hash:\w+\.Body\(\)\?\.schema_hash\(\)\?\?0,schema_version:\w+\.Body\(\)\?\.schema_version\(\)\?\?0\}]],
-            file = [[sp\.js]],
-            transforms = {
-                {
-                    match = [[return(\{appid:.*\})]],
-                    replace = [[return((s)=>#{{self}}?.patchAchievementSchema?.(s)??s)(\1)]],
-                },
-            },
-        },
-        {
-            find = [[time_completed:\w+\|\|void 0\},\w+\},\{\}\);return\{appid:\w+,steamid:\w+,achievements:\w+,groups:\w+,schema_hash:\w+\}]],
-            file = [[sp\.js]],
-            transforms = {
-                {
-                    match = [[return(\{appid:.*\})]],
-                    replace = [[return((s)=>#{{self}}?.patchUserAchievements?.(s)??s)(\1)]],
-                },
-            },
-        },
-        achievement_body_patch(),
+        -- The schema query tries local data before falling back to GetGameAchievements.
+        chunk_patch(
+            [=[(queryFn:\(\)=>[\w$]+\([\w$]+,[\w$]+,[\w$]+\.LANGUAGE,[\w$]+\))(,[^{}]{0,100}area:`achievements`)]=],
+            [=[\1.then(s=>s.groups.length?(#{{self}}?.patchAchievementSchema?.(s)??s):s)\2]=]
+        ),
+        -- Both local and remote user queries return this same progress object.
+        chunk_patch(
+            [=[return(\{appid:[\w$]+,steamid:[\w$]+,achievements:\([\w$]+\?\.achievements\(\).{0,300}?,groups:\([\w$]+\?\.groups\(\).{0,350}?time_completed:[\w$]+\|\|void 0\},[\w$]+\},\{\}\),schema_hash:[\w$]+\})]=],
+            [=[return((s)=>#{{self}}?.patchUserAchievements?.(s)??s)(\1)]=]
+        ),
+        chunk_patch(
+            body,
+            [=[((View,nativeContent)=>\5.isPanel&&!\5.isOverlayPinned&&\5.viewersteamid&&\5.targetsteamid===\5.viewersteamid&&View?(0,\2.jsx)(View,{appid:\5.appid,compareTo:\3,nativeContent},\5.appid):nativeContent)(#{{self}}?.SteamHunterAchievementView,\1)\4]=]
+        ),
+        -- Give findModuleExport stable names without changing the native components.
+        chunk_patch(
+            [=[function ([\w$]+)\([\w$]+\)\{let\{imgURL:[\w$]+,glow:[\w$]+,pauseAnimation:[^}]+,hideNativeTooltip:]=],
+            [=[export{\1 as SteamHunterAchievementIcon};\0]=]
+        ),
+        chunk_patch(
+            [=[function ([\w$]+)\([\w$]+\)\{let\{percent:[\w$]+,className:[\w$]+,small:[\w$]+=!1,dlc:[\w$]+=!1\}=[\w$]+;return[^;]{0,80}?nPercent:]=],
+            [=[export{\1 as SteamHunterAchievementProgressBar};\0]=]
+        ),
+        chunk_patch(
+            [=[var ([\w$]+)=[\w$]+\(`div`,\{bDOMElementFocusByDefault:!1\}\),[\w$]+=[\w$]+\(`button`,\{bActivateByDefault:]=],
+            [=[export{\1 as SteamHunterControllerFocusable};\0]=]
+        ),
     }
 end
 
