@@ -63,6 +63,7 @@ export default defineConfig({
     '@stylistic/wrap-regex': 'off',
     '@stylistic/operator-linebreak': ['error', 'before', { overrides: { '=': 'after' } }],
     '@stylistic/multiline-ternary': 'off',
+    '@stylistic/jsx-wrap-multilines': 'off',
     // #endregion
 
     // #region Preferences

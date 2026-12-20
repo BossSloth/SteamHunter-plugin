@@ -59,7 +59,8 @@ function GroupTooltip({
       {isUnownedDlc ? (
         <span>Available in Steam Store</span>
       ) : (
-        showUnlocked && count > 0 && (
+        showUnlocked
+        && count > 0 && (
           <span>
             {numberFormatter.format(unlockedCount)}/{numberFormatter.format(count)} unlocked (
             {percentageFormatter.format(progressPercentage / 100)})
@@ -94,14 +95,14 @@ export function AchievementGroupRail({
             direction="left"
             portalToBody
             showTooltipOnKeyboardFocus
-            toolTipContent={(
+            toolTipContent={
               <GroupTooltip
                 showPoints={showPoints}
                 showUnlocked={showUnlocked}
                 summary={summary}
                 totalPoints={totalPoints}
               />
-            )}
+            }
           >
             <Button
               aria-current={currentKey === navigationKey ? 'location' : undefined}

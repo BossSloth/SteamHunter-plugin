@@ -58,7 +58,7 @@ export function AchievementContent({
           )}
           <div className="achievement-group-main">
             <Header
-              achievementCount={data.achievements.length}
+              achievements={data.achievements}
               onExpandAllClick={toggleAllGroups}
               allGroupsExpanded={allGroupsExpanded}
               onCacheCleared={data.reload}

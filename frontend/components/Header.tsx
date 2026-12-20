@@ -1,19 +1,19 @@
 import { Button, Dropdown, Focusable, SingleDropdownOption, TextField, Toggle } from '@steambrew/client';
-import React, { JSX } from 'react';
+import React, { JSX, useMemo } from 'react';
 import { FaGear } from 'react-icons/fa6';
 import { dateFormatter, numberFormatter, SteamLocale } from 'shared';
 import { useAchievementStore } from '../stores';
 import { clearAppCache, getCacheDate } from '../utils/cache';
 import { ErrorDisplay } from './ErrorDisplay';
 import { Tooltip } from './Tooltip';
-import { GroupBy, SortBy, SteamGameInfo } from './types';
+import { AchievementData, GroupBy, SortBy, SteamGameInfo } from './types';
 
 interface HeaderProps {
   onCacheCleared(): void;
   onExpandAllClick(): void;
   onPreferencesClick(): void;
   onSearchChange(query: string): void;
-  readonly achievementCount: number;
+  readonly achievements: readonly AchievementData[];
   readonly allGroupsExpanded: boolean;
   readonly appId: string;
   readonly gameInfo: SteamGameInfo;
@@ -22,7 +22,7 @@ interface HeaderProps {
 
 // eslint-disable-next-line max-lines-per-function
 export function Header({
-  achievementCount,
+  achievements,
   onExpandAllClick,
   allGroupsExpanded,
   onCacheCleared,
@@ -104,7 +104,7 @@ export function Header({
       <Focusable className="header-bottom-row">
         <Focusable className="filter-group">
           <div className="filter-control">
-            <span>{numberFormatter.format(achievementCount)} achievements grouped by</span>
+            <span>{numberFormatter.format(achievements.length)} achievements grouped by</span>
             <div className="dropdown-container" style={{ minWidth: '125px' }}>
               <Dropdown
                 rgOptions={Object.values(GroupBy).map((group) => ({ label: group, data: group }))}
@@ -162,12 +162,20 @@ export function Header({
           </div>
         </Focusable>
       </Focusable>
-      {viewSettings.showCompletionStats && <CompletionStats gameInfo={gameInfo} showPoints={viewSettings.showPoints} />}
+      {viewSettings.showCompletionStats && (
+        <CompletionStats
+          achievements={achievements}
+          gameInfo={gameInfo}
+          hideHidden={viewSettings.hideHidden}
+          showPoints={viewSettings.showPoints}
+        />
+      )}
     </Focusable>
   );
 }
 
 const completionPercentFormatter = new Intl.NumberFormat(SteamLocale, { style: 'percent', maximumFractionDigits: 2 });
+const MISSABLE_TAG_ID = 1;
 
 function formatCompletionTime(minutes?: number): string | undefined {
   if (minutes === undefined || !Number.isFinite(minutes)) return undefined;
@@ -179,12 +187,23 @@ function formatCompletionTime(minutes?: number): string | undefined {
 }
 
 function CompletionStats({
+  achievements,
   gameInfo,
+  hideHidden,
   showPoints,
 }: {
+  readonly achievements: readonly AchievementData[];
   readonly gameInfo: SteamGameInfo;
+  readonly hideHidden: boolean;
   readonly showPoints: boolean;
 }): JSX.Element | null {
+  const missableAchievements = useMemo(
+    () =>
+      achievements.filter(
+        (achievement) => achievement.tagIds?.includes(MISSABLE_TAG_ID) === true && !achievement.unlocked,
+      ),
+    [achievements],
+  );
   const { playersPerfectedCount, playersQualifiedCount } = gameInfo;
   let perfected: string | undefined;
   if (playersPerfectedCount !== undefined) {
@@ -207,7 +226,7 @@ function CompletionStats({
     ],
   ] as const;
   const availableStats = stats.filter(([, value]) => value !== undefined);
-  if (availableStats.length === 0) return null;
+  if (availableStats.length === 0 && missableAchievements.length === 0) return null;
 
   return (
     <section className="completion-stats">
@@ -218,6 +237,32 @@ function CompletionStats({
             <dd>{typeof value === 'number' ? numberFormatter.format(value) : value}</dd>
           </div>
         ))}
+        {missableAchievements.length > 0 && (
+          <div>
+            <dt>Missable achievements</dt>
+            <dd>
+              <Tooltip
+                portalToBody
+                showTooltipOnKeyboardFocus
+                toolTipContent={
+                  <ul className="steam-hunters-missable-list">
+                    {missableAchievements.map((achievement) => (
+                      <li key={achievement.apiName}>
+                        {hideHidden && achievement.isHidden && !achievement.unlocked
+                          ? 'Hidden Achievement'
+                          : achievement.name}
+                      </li>
+                    ))}
+                  </ul>
+                }
+              >
+                <span className="missable-count" tabIndex={0}>
+                  {numberFormatter.format(missableAchievements.length)}
+                </span>
+              </Tooltip>
+            </dd>
+          </div>
+        )}
       </dl>
     </section>
   );

@@ -65,7 +65,8 @@ function AchievementExtraInfo({
         && achievement.totalPlayers !== undefined && (
           <span className="completed-count" title="Estimated SteamHunters unlock count">
             <UsersIcon />
-            {numberFormatter.format(achievement.estimatedUnlockCount)} / {numberFormatter.format(achievement.totalPlayers)}
+            {numberFormatter.format(achievement.estimatedUnlockCount)} /{' '}
+            {numberFormatter.format(achievement.totalPlayers)}
           </span>
         )}
       {settings.showObtainability && achievement.obtainability !== Obtainability.Obtainable && (

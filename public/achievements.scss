@@ -277,6 +277,13 @@ $dlc-header-color: #54346b;
         font-variant-numeric: tabular-nums;
         font-weight: 600;
       }
+
+      .missable-count {
+        color: #ffc53d;
+        cursor: help;
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
+      }
     }
 
     select,
@@ -914,6 +921,12 @@ $dlc-header-color: #54346b;
   width: min(360px, calc(100vw - 24px));
   max-width: none;
   padding: 0;
+  text-align: start;
+}
+
+.steam-hunters-missable-list {
+  margin: 0;
+  padding-inline-start: 1.2em;
   text-align: start;
 }
 
