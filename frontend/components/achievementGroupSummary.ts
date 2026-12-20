@@ -6,6 +6,7 @@ export interface AchievementGroupSummary {
   readonly isDlc: boolean;
   readonly isUnownedDlc: boolean;
   readonly progressPercentage: number;
+  readonly qualifiedPlayerCount?: number;
   readonly releaseDate?: string;
   readonly title: string;
   readonly unlockedCount: number;
@@ -16,6 +17,7 @@ export function getAchievementGroupSummary(
   achievements: readonly AchievementData[],
   gameName: string,
   title = group.name,
+  allGroupAchievements = achievements,
 ): AchievementGroupSummary {
   const { dlcAppName, name, dlcAppId, releaseDate } = group;
   const isDlc = dlcAppId !== undefined;
@@ -23,6 +25,7 @@ export function getAchievementGroupSummary(
   const titleSuffix = dlcAppName === undefined ? title : name;
   const count = achievements.length;
   const unlockedCount = achievements.reduce((total, achievement) => total + Number(achievement.unlocked), 0);
+  const qualifiedPlayerCount = allGroupAchievements[0]?.totalPlayers;
 
   return {
     count,
@@ -30,7 +33,15 @@ export function getAchievementGroupSummary(
     isDlc,
     isUnownedDlc: isDlc && group.isUnownedDlc === true,
     progressPercentage: count > 0 ? (unlockedCount / count) * 100 : 0,
-    releaseDate: releaseDate?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }),
+    qualifiedPlayerCount: allGroupAchievements.every(({ totalPlayers }) => totalPlayers === qualifiedPlayerCount)
+      ? qualifiedPlayerCount
+      : undefined,
+    releaseDate: releaseDate?.toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }),
     title: titleSuffix === undefined ? titlePrefix : `${titlePrefix} \u2014 ${titleSuffix}`,
     unlockedCount,
   };

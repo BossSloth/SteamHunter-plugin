@@ -33,7 +33,7 @@ local function LoadSettings()
 end
 
 local DEFAULT_HEADERS = {
-    ["Accept"] = "application/json,text/html",
+    ["Accept"] = "application/json",
     ["X-Requested-With"] = "Steam",
     ["User-Agent"] =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.142.86 Safari/537.36"
@@ -70,8 +70,9 @@ local function Request(url, headers)
     return response.body
 end
 
-function RequestAchievementGroups(appId)
-    return Request(string.format("https://steamhunters.com/api/GetAchievementGroups/v1?appid=%s", appId))
+function RequestAchievementGroups(appId, includeMultiplayerGroup)
+    return Request(string.format("https://steamhunters.com/api/GetAchievementGroups/v1?appid=%s&includeMultiplayerGroup=%s",
+        appId, tostring(includeMultiplayerGroup == true)))
 end
 
 function RequestAchievements(appId)
@@ -82,45 +83,12 @@ function RequestSteamGameInfo(appId)
     return Request(string.format("https://steamhunters.com/api/apps/%s", appId))
 end
 
-function ScrapeAchievementDetails(appId)
-    local url = string.format("https://steamhunters.com/apps/%s/achievements", appId)
+function RequestAchievementTags()
+    return Request("https://steamhunters.com/api/achievement-tags")
+end
 
-    local html = Request(url)
-    if not html or html:find('{"success":false') then
-        return html
-    end
-
-    -- Find the start of the 'sh' object
-    local start_index = html:find("sh%s*=%s*{")
-    if not start_index then
-        logger:error("Could not find 'sh' object in HTML for appId " .. appId)
-        return json.encode({ success = false, error = "Could not find 'sh' data object" })
-    end
-
-    local first_brace = html:find("{", start_index)
-    local sh_text = html:match("%b{}", first_brace)
-    if not sh_text then
-        logger:error("Could not find balanced 'sh' object for appId " .. appId)
-        return json.encode({ success = false, error = "Could not find balanced 'sh' object" })
-    end
-
-    -- Extract 'model' part
-    local model_start = sh_text:find("model%s*:%s*{")
-    if not model_start then
-        logger:error("Could not find 'model' in 'sh' object for appId " .. appId)
-        return json.encode({ success = false, error = "Could not find 'model' in 'sh' object" })
-    end
-
-    local model_text = sh_text:match("%b{}", model_start)
-    if not model_text then
-        logger:error("Could not find balanced 'model' object for appId " .. appId)
-        return json.encode({ success = false, error = "Could not find balanced 'model' object" })
-    end
-
-    return json.encode({
-        success = true,
-        modelText = model_text
-    })
+function RequestDlcGameInfo(appIds)
+    return Request(string.format("https://steamhunters.com/api/apps?appIds=%s", appIds))
 end
 
 function GetSettings()

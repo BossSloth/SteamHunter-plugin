@@ -14,9 +14,10 @@ interface CacheEntry<T> {
 
 export interface AppCache {
   achievements?: CacheEntry<unknown>;
+  dlcGameInfo?: CacheEntry<unknown>;
   gameInfo?: CacheEntry<unknown>;
   groups?: CacheEntry<unknown>;
-  scrapedDetails?: CacheEntry<unknown>;
+  groupsWithMultiplayer?: CacheEntry<unknown>;
 }
 
 type CacheStore = Record<string, AppCache>;

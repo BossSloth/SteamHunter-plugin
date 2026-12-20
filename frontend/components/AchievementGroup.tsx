@@ -1,11 +1,12 @@
 import { findClass } from '@steambrew/client';
 import React, { JSX, useCallback, useMemo, useRef } from 'react';
+import { numberFormatter, percentageFormatter } from 'shared';
 import { AchievementGroupTarget } from '../hooks/useAchievementGroupNavigation';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, ControllerNavHandle, SteamAchievementProgressBar, SteamLink } from '../SteamComponents';
 import { useAchievementDisplaySettings, useAchievementStore } from '../stores';
 import { AchievementItem } from './AchievementItem';
-import { AchievementIcon, PointsIcon } from './Icons';
+import { AchievementIcon, PointsIcon, UsersIcon } from './Icons';
 import { AchievementGroupSummary, getAchievementGroupSummary } from './achievementGroupSummary';
 import { AchievementData, AchievementGroupData, SteamGameInfo } from './types';
 
@@ -22,6 +23,17 @@ interface AchievementGroupProps {
   readonly summary?: AchievementGroupSummary;
   readonly title?: string;
   readonly totalPoints: number;
+}
+
+function GroupPlayerCount({ count }: { readonly count?: number }): JSX.Element | null {
+  if (count === undefined) return null;
+
+  return (
+    <span className="group-player-count">
+      <UsersIcon />
+      {numberFormatter.format(count)} qualified players
+    </span>
+  );
 }
 
 export const AchievementGroup = React.memo(
@@ -45,26 +57,42 @@ export const AchievementGroup = React.memo(
     const navRef = useRef<ControllerNavHandle>(null);
     const skipFocusScrollRef = useRef(false);
 
-    const { count, title: groupTitle, isUnownedDlc, fullCompleted, progressPercentage, releaseDate, unlockedCount } =
-      useMemo(
-        () => summary ?? getAchievementGroupSummary(groupInfo, achievements, gameInfo.name, title),
-        [summary, groupInfo, achievements, gameInfo.name, title],
-      );
+    const {
+      count,
+      title: groupTitle,
+      isUnownedDlc,
+      fullCompleted,
+      progressPercentage,
+      qualifiedPlayerCount,
+      releaseDate,
+      unlockedCount,
+    } = useMemo(
+      () => summary ?? getAchievementGroupSummary(groupInfo, achievements, gameInfo.name, title),
+      [summary, groupInfo, achievements, gameInfo.name, title],
+    );
 
-    const registerHeader = useCallback((element: HTMLDivElement | null) => {
-      if (navigationKey === undefined) return;
-      registerTarget?.(navigationKey, element === null ? null : {
-        element,
-        takeFocus(button): void {
-          skipFocusScrollRef.current = true;
-          try {
-            navRef.current?.TakeFocus(button);
-          } finally {
-            skipFocusScrollRef.current = false;
-          }
-        },
-      });
-    }, [navigationKey, registerTarget]);
+    const registerHeader = useCallback(
+      (element: HTMLDivElement | null) => {
+        if (navigationKey === undefined) return;
+        registerTarget?.(
+          navigationKey,
+          element === null
+            ? null
+            : {
+                element,
+                takeFocus(button): void {
+                  skipFocusScrollRef.current = true;
+                  try {
+                    navRef.current?.TakeFocus(button);
+                  } finally {
+                    skipFocusScrollRef.current = false;
+                  }
+                },
+              },
+        );
+      },
+      [navigationKey, registerTarget],
+    );
 
     const rows = useMemo(() => {
       if (!isExpanded) return null;
@@ -72,7 +100,12 @@ export const AchievementGroup = React.memo(
       return (
         <div className="group-content">
           {achievements.map((achievement) => (
-            <AchievementItem key={achievement.apiName} achievement={achievement} comparison={comparison} display={display} />
+            <AchievementItem
+              key={achievement.apiName}
+              achievement={achievement}
+              comparison={comparison}
+              display={display}
+            />
           ))}
         </div>
       );
@@ -139,10 +172,10 @@ export const AchievementGroup = React.memo(
                   >
                     {fullCompleted && <AchievementIcon />}
                     <div className="progress-text">
-                      <span>{unlockedCount}</span>
+                      <span>{numberFormatter.format(unlockedCount)}</span>
                       <span>/</span>
-                      <span>{count}</span>
-                      <span>{` (${progressPercentage.toFixed(1)}%)`}</span>
+                      <span>{numberFormatter.format(count)}</span>
+                      <span>{` (${percentageFormatter.format(progressPercentage / 100)})`}</span>
                     </div>
                     <SteamAchievementProgressBar
                       percent={progressPercentage}
@@ -156,11 +189,13 @@ export const AchievementGroup = React.memo(
             <div className="group-right">
               <div className="group-stats">
                 <span>
-                  {`${count} achievements${display.showPoints ? ` worth ${totalPoints}` : ''}`}
+                  {numberFormatter.format(count)} achievements
+                  {display.showPoints && ` worth ${numberFormatter.format(totalPoints)}`}
                   {display.showPoints && <PointsIcon />}
                 </span>
                 <span className="expand-button">{isExpanded ? '▼' : '▶'}</span>
               </div>
+              {display.showPlayerCount && <GroupPlayerCount count={qualifiedPlayerCount} />}
             </div>
           </div>
         </ControllerFocusable>

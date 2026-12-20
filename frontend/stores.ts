@@ -28,6 +28,8 @@ const rowPreferenceDefaults = {
 const defaultsGlobalPreferences: GlobalPreferences = {
   ...rowPreferenceDefaults,
   cacheDurationDays: 30,
+  includeMultiplayerGroup: false,
+  showCompletionStats: true,
   showHltb: false,
   showHltbPlayerCount: false,
 };
@@ -129,7 +131,9 @@ export type AchievementDisplaySettings = typeof rowPreferenceDefaults;
 const rowPreferenceKeys = Object.keys(rowPreferenceDefaults) as (keyof AchievementDisplaySettings)[];
 
 export function useAchievementDisplaySettings(): AchievementDisplaySettings {
-  return useAchievementStore(useShallow((settings): AchievementDisplaySettings => {
-    return Object.fromEntries(rowPreferenceKeys.map((key) => [key, settings[key]])) as AchievementDisplaySettings;
-  }));
+  return useAchievementStore(
+    useShallow((settings): AchievementDisplaySettings => {
+      return Object.fromEntries(rowPreferenceKeys.map((key) => [key, settings[key]])) as AchievementDisplaySettings;
+    }),
+  );
 }

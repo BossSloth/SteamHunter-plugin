@@ -4,13 +4,15 @@ import React, { JSX, useState } from 'react';
 import { ControllerFocusable } from 'SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementGroup } from './AchievementGroup';
-import { AchievementData, AchievementGroupData, Obtainability } from './types';
+import { AchievementData, AchievementGroupData, AchievementSettings, Obtainability } from './types';
 
 interface PreferencesPopupProps {
   onClose(): void;
   readonly groupInfo: AchievementGroupData;
   readonly sourceAchievements: readonly AchievementData[];
 }
+
+const PREVIEW_GRIND_TAG = { tagId: 14, displayName: 'Grind', description: 'This achievement requires grinding.' };
 
 const PREVIEW_ACHIEVEMENT: AchievementData = {
   achievementId: 2,
@@ -25,11 +27,10 @@ const PREVIEW_ACHIEVEMENT: AchievementData = {
     'https://community.cloudflare.steamstatic.com/public/images/apps/570/7735399589d813735f448e89f6680a656a81180b.jpg',
   unlocked: true,
   obtainability: Obtainability.ConditionallyObtainable,
-  completedCount: 850,
+  estimatedUnlockCount: 850,
   totalPlayers: 10000,
-  tags: { Grind: 5 },
+  tags: [PREVIEW_GRIND_TAG],
   isHidden: false,
-  guideUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
   unlockedDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
 };
 
@@ -47,11 +48,13 @@ const SECOND_PREVIEW_ACHIEVEMENT: AchievementData = {
     'https://community.cloudflare.steamstatic.com/public/images/apps/570/7735399589d813735f448e89f6680a656a81180b.jpg',
   unlocked: false,
   obtainability: Obtainability.Unobtainable,
-  completedCount: 1234,
+  estimatedUnlockCount: 1250,
   totalPlayers: 10000,
-  tags: { Skill: 15, Grind: 5 },
+  tags: [
+    { tagId: 1, displayName: 'Missable', description: 'This achievement can be missed in a playthrough.' },
+    PREVIEW_GRIND_TAG,
+  ],
   isHidden: true,
-  guideUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
 };
 
 const PREVIEW_GROUP = {
@@ -63,7 +66,6 @@ const PREVIEW_GAME_INFO = {
   appId: 12345,
   name: 'Preview Game',
   playersQualifiedCount: 10000,
-  releaseDate: '2024-01-01',
 };
 
 interface CacheDurationSelectorProps {
@@ -123,6 +125,51 @@ function getRandomImage(images: readonly string[]): string {
   return images[Math.floor(Math.random() * images.length)] ?? '';
 }
 
+const achievementPreferences: { key: keyof AchievementSettings; label: string; description: string }[] = [
+  { key: 'showPoints', label: 'Show points', description: 'Display the point value for each achievement and group.' },
+  {
+    key: 'showTags',
+    label: 'Show tags',
+    description: 'Display SteamHunters tags such as Missable and Grind. You can also search by tag.',
+  },
+  {
+    key: 'showObtainability',
+    label: 'Show obtainability',
+    description: 'Show if an achievement is broken, conditionally obtainable, or unobtainable.',
+  },
+  {
+    key: 'showPlayerCount',
+    label: 'Show player count',
+    description: 'Show qualified player counts for groups and estimated unlock counts for achievements.',
+  },
+  // {
+  //   key: 'showGuides',
+  //   label: 'Show guides',
+  //   description: 'Display guide links when the SteamHunters API provides them.',
+  // },
+  {
+    key: 'showCompletionStats',
+    label: 'Show completion stats',
+    description: 'Display SteamHunters completion times and player counts above the achievement groups.',
+  },
+  {
+    key: 'includeMultiplayerGroup',
+    label: 'Show Multiplayer group',
+    description: 'Separate eligible base-game multiplayer achievements when grouping by DLC & update.',
+  },
+  {
+    key: 'hideHidden',
+    label: 'Hide hidden achievements',
+    description:
+      "Hides the name and description of hidden achievements until clicked (like Steam's spoiler protection).",
+  },
+  {
+    key: 'showRareAchievementGlow',
+    label: 'Show rare achievement glow',
+    description: 'Highlight unlocked achievements earned by fewer than 10% of players.',
+  },
+];
+
 export function PreferencesPopup({ onClose, groupInfo, sourceAchievements }: PreferencesPopupProps): JSX.Element {
   const settings = useAchievementStore();
   const { setPreferences } = settings;
@@ -151,54 +198,17 @@ export function PreferencesPopup({ onClose, groupInfo, sourceAchievements }: Pre
         </div>
 
         <div className="preferences-list">
-          <PreferenceItem
-            label="Show points"
-            description="Display the point value for each achievement and group."
-            value={settings.showPoints}
-            onChange={(val) => {
-              setPreferences({ showPoints: val });
-            }}
-          />
-          {/* <PreferenceItem
-            label="Show tags"
-            description="Display community tags (e.g., 'Skill', 'Grind') for achievements."
-            value={settings.showTags}
-            onChange={(val) => { setPreferences({ showTags: val }); }}
-          />
-          <PreferenceItem
-            label="Show obtainability"
-            description="Show if an achievement is broken, conditionally obtainable, or unobtainable."
-            value={settings.showObtainability}
-            onChange={(val) => { setPreferences({ showObtainability: val }); }}
-          />
-          <PreferenceItem
-            label="Show playercount"
-            description="Display the number of players who have unlocked the achievement."
-            value={settings.showPlayerCount}
-            onChange={(val) => { setPreferences({ showPlayerCount: val }); }}
-          />
-          <PreferenceItem
-            label="Show guides"
-            description="Display guide links for achievements that have available guides."
-            value={settings.showGuides}
-            onChange={(val) => { setPreferences({ showGuides: val }); }}
-          /> */}
-          <PreferenceItem
-            label="Hide hidden achievements"
-            description="Hides the name and description of hidden achievements until clicked (like Steam's spoiler protection)."
-            value={settings.hideHidden}
-            onChange={(val) => {
-              setPreferences({ hideHidden: val });
-            }}
-          />
-          <PreferenceItem
-            label="Show rare achievement glow"
-            description="Highlight unlocked achievements earned by fewer than 10% of players."
-            value={settings.showRareAchievementGlow}
-            onChange={(val) => {
-              setPreferences({ showRareAchievementGlow: val });
-            }}
-          />
+          {achievementPreferences.map(({ key, label, description }) => (
+            <PreferenceItem
+              key={key}
+              label={label}
+              description={description}
+              value={settings[key] as boolean}
+              onChange={(val) => {
+                setPreferences({ [key]: val });
+              }}
+            />
+          ))}
 
           <hr />
 

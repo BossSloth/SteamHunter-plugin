@@ -11,6 +11,12 @@ export async function getBannerImage(appId: number): Promise<string> {
 }
 
 export const SteamLocale = GetIntlSteamLocale();
+export const numberFormatter = new Intl.NumberFormat(SteamLocale);
+export const percentageFormatter = new Intl.NumberFormat(SteamLocale, {
+  style: 'percent',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 export const dateFormatter = new Intl.DateTimeFormat(SteamLocale, {
   year: 'numeric',
   month: 'short',

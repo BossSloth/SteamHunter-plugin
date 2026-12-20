@@ -1,33 +1,31 @@
 export type ApiName = string;
 
 // https://steamhunters.com/api/Help/Api/GET-apps-appId-achievements
-export interface AchievementData {
+export interface SteamHuntersAchievement {
   achievementId: number;
   apiName: string;
-  /**
-   * Number of players who have completed this achievement
-   */
-  completedCount?: number;
   description: string;
-  /**
-   * URL to the guide for this achievement
-   */
   guideUrl?: string;
-  isHidden: boolean;
   localPercentage: number;
   name: string;
   obtainability: Obtainability;
   points: number;
   steamPercentage: number;
   steamPoints: number;
+  tagIds?: number[];
+}
+
+export interface AchievementTag {
+  description: string;
+  displayName: string;
+  tagId: number;
+}
+
+export interface AchievementData extends SteamHuntersAchievement {
+  estimatedUnlockCount?: number;
+  isHidden: boolean;
   strImage: string;
-  /*
-   * Key is tag name, value is tag count
-   */
-  tags?: Record<string, number>;
-  /**
-   * Total players qualified for this game
-   */
+  tags?: AchievementTag[];
   totalPlayers?: number;
   unlocked: boolean;
   unlockedDate?: Date;
@@ -63,9 +61,16 @@ export interface AchievementGroupData {
 // https://steamhunters.com/api/Help/Api/GET-apps-appId
 export interface SteamGameInfo {
   appId: number;
+  fastestCompletionTime?: number;
+  firstSteamReleaseDate?: string;
+  latestSteamReleaseDate?: string;
+  medianCompletionTime?: number;
   name: string;
-  playersQualifiedCount: number;
-  releaseDate: string;
+  playersBaseGameCompletedCount?: number;
+  playersPerfectedCount?: number;
+  playersQualifiedCount?: number;
+  points?: number;
+  unobtainableAchievementCount?: number;
 }
 
 export enum SortBy {
@@ -86,6 +91,8 @@ export enum GroupBy {
 export interface GlobalPreferences {
   cacheDurationDays: number;
   hideHidden: boolean;
+  includeMultiplayerGroup: boolean;
+  showCompletionStats: boolean;
   showGuides: boolean;
   /** Temporary setting until hltb data get's moved */
   showHltb: boolean;
@@ -110,33 +117,4 @@ export type AchievementSettings = GlobalPreferences & ViewSettings;
 
 export interface RequestAchievementGroupsResponse {
   groups: AchievementGroupData[];
-}
-
-export interface ScrapedAchievement {
-  apiName: string;
-  /*
-   * Number of players who have completed this achievement
-   */
-  completedCount?: number;
-  guideUrl?: string;
-  /*
-   * Key is tag name, value is tag count
-   */
-  tags: Record<string, number>;
-  /*
-   * Total players qualified for this game
-   */
-  totalPlayers?: number;
-}
-
-export interface ScrapedUpdate {
-  displayReleaseDate: number;
-  updateId: number;
-  updateNumber: number;
-}
-
-export interface ScrapedAchievementsResponse {
-  achievements: Record<string, ScrapedAchievement>;
-  success: boolean;
-  updates: ScrapedUpdate[];
 }

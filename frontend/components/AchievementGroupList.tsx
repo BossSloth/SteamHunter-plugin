@@ -14,35 +14,37 @@ interface AchievementGroupListProps {
   readonly listRef: RefObject<HTMLDivElement | null>;
 }
 
-export const AchievementGroupList = React.memo(({
-  comparison,
-  gameInfo,
-  groups,
-  listRef,
-  onExpandChange,
-  registerTarget,
-}: AchievementGroupListProps): JSX.Element => {
-  return (
-    <div className="achievement-groups" ref={listRef}>
-      {groups.map(({ group, groupAchievements, totalPoints, key, navigationKey, isExpanded, summary }) => (
-        <AchievementGroup
-          key={key}
-          groupInfo={group}
-          achievements={groupAchievements}
-          comparison={comparison}
-          totalPoints={totalPoints}
-          isExpanded={isExpanded}
-          gameInfo={gameInfo}
-          navigationKey={navigationKey}
-          summary={summary}
-          registerTarget={registerTarget}
-          onExpandChange={(expanded) => {
-            onExpandChange(navigationKey, expanded);
-          }}
-        />
-      ))}
-    </div>
-  );
-});
+export const AchievementGroupList = React.memo(
+  ({
+    comparison,
+    gameInfo,
+    groups,
+    listRef,
+    onExpandChange,
+    registerTarget,
+  }: AchievementGroupListProps): JSX.Element => {
+    return (
+      <div className="achievement-groups" ref={listRef}>
+        {groups.map(({ group, groupAchievements, totalPoints, key, navigationKey, isExpanded, summary }) => (
+          <AchievementGroup
+            key={key}
+            groupInfo={group}
+            achievements={groupAchievements}
+            comparison={comparison}
+            totalPoints={totalPoints}
+            isExpanded={isExpanded}
+            gameInfo={gameInfo}
+            navigationKey={navigationKey}
+            summary={summary}
+            registerTarget={registerTarget}
+            onExpandChange={(expanded) => {
+              onExpandChange(navigationKey, expanded);
+            }}
+          />
+        ))}
+      </div>
+    );
+  },
+);
 
 AchievementGroupList.displayName = 'AchievementGroupList';

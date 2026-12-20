@@ -255,6 +255,30 @@ $dlc-header-color: #54346b;
       }
     }
 
+    .completion-stats {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 10px;
+      font-size: 13px;
+
+      dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin: 0;
+      }
+
+      dt {
+        color: $secondary-text;
+      }
+
+      dd {
+        margin: 2px 0 0;
+        color: $text-color;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+    }
+
     select,
     .__DropDownControlButton__,
     .DialogDropDown {
@@ -424,6 +448,14 @@ $dlc-header-color: #54346b;
       align-items: center;
       gap: 4px;
     }
+  }
+
+  .group-player-count {
+    @include flex-gap(4px);
+    align-items: center;
+    color: $secondary-text;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .group-content {

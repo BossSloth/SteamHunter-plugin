@@ -1,5 +1,5 @@
 import React, { JSX, useEffect, useRef } from 'react';
-import { dateFormatter, SteamLocale } from 'shared';
+import { dateFormatter, numberFormatter, percentageFormatter } from 'shared';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementIcon, SteamIconCss } from '../SteamComponents';
 import { AchievementDisplaySettings, useAchievementStore } from '../stores';
@@ -12,12 +12,6 @@ interface AchievementItemProps {
   readonly comparison?: FriendAchievementComparison;
   readonly display: AchievementDisplaySettings;
 }
-
-const percentageFormatter = new Intl.NumberFormat(SteamLocale, {
-  style: 'percent',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 function getRarityClass(percentage: number): string {
   if (percentage < 5) return 'Legendary';
@@ -67,11 +61,11 @@ function AchievementExtraInfo({
         </a>
       )}
       {settings.showPlayerCount
-        && achievement.completedCount !== undefined
+        && achievement.estimatedUnlockCount !== undefined
         && achievement.totalPlayers !== undefined && (
-          <span className="completed-count">
+          <span className="completed-count" title="Estimated SteamHunters unlock count">
             <UsersIcon />
-            {achievement.completedCount.toLocaleString()} / {achievement.totalPlayers.toLocaleString()}
+            {numberFormatter.format(achievement.estimatedUnlockCount)} / {numberFormatter.format(achievement.totalPlayers)}
           </span>
         )}
       {settings.showObtainability && achievement.obtainability !== Obtainability.Obtainable && (
@@ -80,14 +74,9 @@ function AchievementExtraInfo({
         </span>
       )}
       {settings.showTags
-        && achievement.tags
-        && Object.entries(achievement.tags).map(([tag, count]) => (
-          <Tooltip
-            toolTipContent={`${tag} (${count} vote${count === 1 ? '' : 's'})`}
-            showTooltipOnControllerFocus={false}
-            key={tag}
-          >
-            <span className="achievement-tag">{tag}</span>
+        && achievement.tags?.map((tag) => (
+          <Tooltip toolTipContent={tag.description} showTooltipOnControllerFocus={false} key={tag.tagId}>
+            <span className="achievement-tag">{tag.displayName}</span>
           </Tooltip>
         ))}
     </div>
@@ -216,7 +205,7 @@ export const AchievementItem = React.memo(({ achievement, display: settings }: A
   }, [settings.hideHidden]);
 
   const isHidden = !revealed && settings.hideHidden && achievement.isHidden && !achievement.unlocked;
-  const glow = settings.showRareAchievementGlow && achievement.unlocked && achievement.localPercentage < 10;
+  const glow = settings.showRareAchievementGlow && achievement.unlocked && usedPercentage < 10;
 
   function handleReveal(): void {
     if (isHidden) {
@@ -260,7 +249,7 @@ export const AchievementItem = React.memo(({ achievement, display: settings }: A
             <div className="achievement-stats">
               {settings.showPoints && (
                 <span className="points">
-                  {achievement.points.toLocaleString()}
+                  {numberFormatter.format(achievement.points)}
                   <PointsIcon />
                 </span>
               )}

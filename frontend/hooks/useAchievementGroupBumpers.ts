@@ -25,11 +25,13 @@ function useGamepadUi(panelRef: RefObject<HTMLElement | null>): boolean {
       hasChanged = true;
       setIsGamepadUi(mode === EUIMode.GamePad);
     });
-    ui.GetUIMode().then((mode) => {
-      if (!hasChanged) setIsGamepadUi(mode === EUIMode.GamePad);
-    }).catch((error: unknown) => {
-      console.warn('Failed to read Steam UI mode for group shortcuts:', error);
-    });
+    ui.GetUIMode()
+      .then((mode) => {
+        if (!hasChanged) setIsGamepadUi(mode === EUIMode.GamePad);
+      })
+      .catch((error: unknown) => {
+        console.warn('Failed to read Steam UI mode for group shortcuts:', error);
+      });
 
     return (): void => {
       hasChanged = true;
@@ -43,8 +45,13 @@ function useGamepadUi(panelRef: RefObject<HTMLElement | null>): boolean {
 function isEditingText(panel: HTMLElement | null, target: EventTarget | null): boolean {
   const view = panel?.ownerDocument.defaultView ?? undefined;
 
-  return view !== undefined && target instanceof view.Element
-    && target.closest('input:not([type="checkbox"], [type="radio"], [type="button"]), textarea, [contenteditable="true"]') !== null;
+  return (
+    view !== undefined
+    && target instanceof view.Element
+    && target.closest(
+      'input:not([type="checkbox"], [type="radio"], [type="button"]), textarea, [contenteditable="true"]',
+    ) !== null
+  );
 }
 
 function useOpenGroupDropdown(panelRef: RefObject<HTMLElement | null>, enabled: boolean): boolean {
@@ -80,10 +87,13 @@ export function useAchievementGroupBumpers(
   const [editingText, setEditingText] = useState(false);
   const dropdownOpen = useOpenGroupDropdown(panelRef, enabled);
   const currentIndex = currentKey === undefined ? 0 : Math.max(0, keys.indexOf(currentKey));
-  const actionDescriptionMap: ActionDescriptionMap | undefined = enabled && !editingText && !dropdownOpen ? {
-    [GamepadButton.BUMPER_LEFT]: currentIndex > 0 ? 'Previous group' : undefined,
-    [GamepadButton.BUMPER_RIGHT]: currentIndex < keys.length - 1 ? 'Next group' : undefined,
-  } : undefined;
+  const actionDescriptionMap: ActionDescriptionMap | undefined =
+    enabled && !editingText && !dropdownOpen
+      ? {
+          [GamepadButton.BUMPER_LEFT]: currentIndex > 0 ? 'Previous group' : undefined,
+          [GamepadButton.BUMPER_RIGHT]: currentIndex < keys.length - 1 ? 'Next group' : undefined,
+        }
+      : undefined;
 
   function onButtonDown(event: GamepadEvent): void {
     const button = event.detail.button as GamepadButton;

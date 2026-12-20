@@ -1,12 +1,12 @@
 import { Button, Dropdown, Focusable, SingleDropdownOption, TextField, Toggle } from '@steambrew/client';
 import React, { JSX } from 'react';
 import { FaGear } from 'react-icons/fa6';
-import { dateFormatter } from 'shared';
+import { dateFormatter, numberFormatter, SteamLocale } from 'shared';
 import { useAchievementStore } from '../stores';
 import { clearAppCache, getCacheDate } from '../utils/cache';
 import { ErrorDisplay } from './ErrorDisplay';
 import { Tooltip } from './Tooltip';
-import { GroupBy, SortBy } from './types';
+import { GroupBy, SortBy, SteamGameInfo } from './types';
 
 interface HeaderProps {
   onCacheCleared(): void;
@@ -16,6 +16,7 @@ interface HeaderProps {
   readonly achievementCount: number;
   readonly allGroupsExpanded: boolean;
   readonly appId: string;
+  readonly gameInfo: SteamGameInfo;
   readonly searchQuery: string;
 }
 
@@ -28,6 +29,7 @@ export function Header({
   onPreferencesClick,
   onSearchChange,
   appId,
+  gameInfo,
   searchQuery,
 }: HeaderProps): JSX.Element {
   const viewSettings = useAchievementStore();
@@ -102,7 +104,7 @@ export function Header({
       <Focusable className="header-bottom-row">
         <Focusable className="filter-group">
           <div className="filter-control">
-            <span>{achievementCount} achievements grouped by</span>
+            <span>{numberFormatter.format(achievementCount)} achievements grouped by</span>
             <div className="dropdown-container" style={{ minWidth: '125px' }}>
               <Dropdown
                 rgOptions={Object.values(GroupBy).map((group) => ({ label: group, data: group }))}
@@ -160,7 +162,64 @@ export function Header({
           </div>
         </Focusable>
       </Focusable>
+      {viewSettings.showCompletionStats && <CompletionStats gameInfo={gameInfo} showPoints={viewSettings.showPoints} />}
     </Focusable>
+  );
+}
+
+const completionPercentFormatter = new Intl.NumberFormat(SteamLocale, { style: 'percent', maximumFractionDigits: 2 });
+
+function formatCompletionTime(minutes?: number): string | undefined {
+  if (minutes === undefined || !Number.isFinite(minutes)) return undefined;
+
+  const hours = Math.floor(minutes / 60);
+  const time = `${numberFormatter.format(minutes % 60)}m`;
+
+  return hours > 0 ? `${numberFormatter.format(hours)}h ${time}` : time;
+}
+
+function CompletionStats({
+  gameInfo,
+  showPoints,
+}: {
+  readonly gameInfo: SteamGameInfo;
+  readonly showPoints: boolean;
+}): JSX.Element | null {
+  const { playersPerfectedCount, playersQualifiedCount } = gameInfo;
+  let perfected: string | undefined;
+  if (playersPerfectedCount !== undefined) {
+    perfected = numberFormatter.format(playersPerfectedCount);
+    if (playersQualifiedCount !== undefined && playersQualifiedCount > 0) {
+      perfected += ` (${completionPercentFormatter.format(playersPerfectedCount / playersQualifiedCount)})`;
+    }
+  }
+
+  const stats = [
+    ['Median to 100%', formatCompletionTime(gameInfo.medianCompletionTime)],
+    ['Fastest to 100%', formatCompletionTime(gameInfo.fastestCompletionTime)],
+    ['Players perfected', perfected],
+    ['Base game completed', gameInfo.playersBaseGameCompletedCount],
+    ['Qualified base-game players', playersQualifiedCount],
+    ['Total points', showPoints ? gameInfo.points : undefined],
+    [
+      'Unobtainable achievements',
+      gameInfo.unobtainableAchievementCount !== 0 ? gameInfo.unobtainableAchievementCount : undefined,
+    ],
+  ] as const;
+  const availableStats = stats.filter(([, value]) => value !== undefined);
+  if (availableStats.length === 0) return null;
+
+  return (
+    <section className="completion-stats">
+      <dl>
+        {availableStats.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{typeof value === 'number' ? numberFormatter.format(value) : value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

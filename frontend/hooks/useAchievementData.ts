@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getBannerImage } from 'shared';
-import { AchievementData, AchievementGroupData, ScrapedUpdate, SteamGameInfo } from '../components/types';
-import { getAchievements, getGroups, getScrapedDetails, getSteamGameInfo } from '../GetData';
+import { AchievementData, AchievementGroupData, SteamGameInfo } from '../components/types';
+import { getAchievements, getAchievementTags, getDlcGameInfo, getGroups, getSteamGameInfo } from '../GetData';
+import { useAchievementStore } from '../stores';
+import { getQualifiedPlayersByAchievement } from '../utils/achievementPlayerCounts';
 
 export interface AchievementDataHook {
   reload(): void;
@@ -13,36 +15,64 @@ export interface AchievementDataHook {
   loading: boolean;
 }
 
-async function enrichGroups(
-  appId: number,
-  groups: AchievementGroupData[],
-  updates?: ScrapedUpdate[],
-): Promise<AchievementGroupData[]> {
-  let ownedDlcAppIds: Set<number> | undefined;
-  if (groups.some((group) => group.dlcAppId !== undefined)) {
-    try {
-      const { vecDLC } = await appDetailsStore.RequestAppDetails(appId);
-      ownedDlcAppIds = new Set(vecDLC.map((dlc) => dlc.unAppID));
-    } catch (error) {
-      console.error('Failed to load owned DLC:', error);
-    }
+function getReleaseDate(gameInfo?: SteamGameInfo): Date | undefined {
+  const releaseDate = gameInfo?.latestSteamReleaseDate ?? gameInfo?.firstSteamReleaseDate;
+  if (releaseDate === undefined) return undefined;
+
+  const date = new Date(releaseDate);
+
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+async function getOwnedDlcAppIds(appId: number): Promise<Set<number> | undefined> {
+  try {
+    const { vecDLC } = await appDetailsStore.RequestAppDetails(appId);
+
+    return new Set(vecDLC.map((dlc) => dlc.unAppID));
+  } catch (error) {
+    console.error('Failed to load owned DLC:', error);
+
+    return undefined;
   }
+}
 
-  const baseBanner = getBannerImage(appId);
+async function enrichGroups(
+  gameInfo: SteamGameInfo,
+  baseGroup: AchievementGroupData,
+  groups: AchievementGroupData[],
+): Promise<AchievementGroupData[]> {
+  const { appId } = gameInfo;
+  const dlcAppIds = groups.map((group) => group.dlcAppId).filter((id) => id !== undefined);
+  const [baseBanner, ownedDlcAppIds, dlcInfo] = await Promise.all([
+    getBannerImage(appId),
+    dlcAppIds.length === 0 ? undefined : getOwnedDlcAppIds(appId),
+    dlcAppIds.length === 0
+      ? []
+      : getDlcGameInfo(String(appId), [...new Set(dlcAppIds)]).catch((error: unknown) => {
+          console.warn('Failed to load SteamHunters DLC release dates:', error);
 
-  return Promise.all(groups.map(async (group, index) => {
-    const releaseDate = updates?.[index]?.displayReleaseDate;
+          return [];
+        }),
+  ]);
+  const dlcByAppId = new Map(dlcInfo.map((dlc) => [dlc.appId, dlc]));
 
-    return {
-      ...group,
-      bannerUrl: await (group.dlcAppId === undefined ? baseBanner : getBannerImage(group.dlcAppId)),
-      isUnownedDlc: group.dlcAppId !== undefined && ownedDlcAppIds?.has(group.dlcAppId) === false,
-      releaseDate: releaseDate !== undefined ? new Date(releaseDate) : undefined,
-    };
-  }));
+  return Promise.all(
+    [baseGroup, ...groups].map(async (group) => {
+      const { dlcAppId } = group;
+      const dlc = dlcAppId === undefined ? undefined : dlcByAppId.get(dlcAppId);
+
+      return {
+        ...group,
+        bannerUrl: await (dlcAppId === undefined ? baseBanner : getBannerImage(dlcAppId)),
+        isUnownedDlc: dlcAppId !== undefined && ownedDlcAppIds?.has(dlcAppId) === false,
+        releaseDate: getReleaseDate(group === baseGroup ? gameInfo : dlc),
+      };
+    }),
+  );
 }
 
 export function useAchievementData(appId: string): AchievementDataHook {
+  const includeMultiplayerGroup = useAchievementStore((state) => state.includeMultiplayerGroup);
   const [achievements, setAchievements] = useState<AchievementData[]>([]);
   const [groups, setGroups] = useState<AchievementGroupData[]>([]);
   const [gameInfo, setGameInfo] = useState({} as SteamGameInfo);
@@ -55,36 +85,33 @@ export function useAchievementData(appId: string): AchievementDataHook {
 
     async function loadData(): Promise<void> {
       try {
-        // prettier-ignore
-        const [
-          achievementsData,
-          groupsData,
-          gameInfoData,
-          scrapedData,
-          steamAchievements,
-        ] = await Promise.all([
+        const releaseGroupsRequest = getGroups(appId);
+        const [achievementsData, groupsData, releaseGroups, gameInfoData, tags, steamAchievements] = await Promise.all([
           getAchievements(appId),
-          getGroups(appId),
+          includeMultiplayerGroup ? getGroups(appId, true) : releaseGroupsRequest,
+          releaseGroupsRequest,
           getSteamGameInfo(appId),
-          getScrapedDetails(appId).catch((error: unknown) => {
-            console.error('Failed to load scraped details:', error);
+          getAchievementTags().catch((error: unknown) => {
+            console.warn('Failed to load SteamHunters achievement tags:', error);
 
-            return null;
+            return [];
           }),
-          SteamClient.Apps.GetMyAchievementsForApp(appId).then(res => res.data.rgAchievements),
+          SteamClient.Apps.GetMyAchievementsForApp(appId).then((res) => res.data.rgAchievements),
         ]);
-        // Validate data
-        if (!groupsData) throw new Error('Failed to load groups');
-        if (!achievementsData) throw new Error('Failed to load achievements');
-        if (!gameInfoData) throw new Error('Failed to load game info');
 
         const steamAchievementMap = new Map(steamAchievements.map((sa) => [sa.strID, sa]));
-        const scrapedAchievementMap = scrapedData?.achievements ?? {};
+        const tagsById = new Map(tags.map((tag) => [tag.tagId, tag]));
+        // The optional Multiplayer group changes display, not which player pool an achievement uses.
+        const qualifiedByName = getQualifiedPlayersByAchievement(
+          achievementsData,
+          releaseGroups,
+          gameInfoData.playersQualifiedCount,
+        );
 
-        // Update achievements with Steam and Scraped data
         const updatedAchievements = achievementsData.map((achievement) => {
           const steamAchievement = steamAchievementMap.get(achievement.apiName);
-          const scrapedAchievement = scrapedAchievementMap[achievement.apiName] ?? null;
+          const unlockedAt = steamAchievement?.rtUnlocked ?? 0;
+          const totalPlayers = qualifiedByName.get(achievement.apiName);
 
           return {
             ...achievement,
@@ -92,12 +119,13 @@ export function useAchievementData(appId: string): AchievementDataHook {
             unlocked: steamAchievement?.bAchieved ?? false,
             name: steamAchievement?.strName ?? achievement.name,
             description: steamAchievement?.strDescription.trim() ?? achievement.description.trim(),
-            unlockedDate:
-              steamAchievement?.rtUnlocked !== 0 ? new Date((steamAchievement?.rtUnlocked ?? 0) * 1000) : undefined,
-            guideUrl: scrapedAchievement?.guideUrl,
-            tags: scrapedAchievement?.tags,
-            completedCount: scrapedAchievement?.completedCount,
-            totalPlayers: scrapedAchievement?.totalPlayers,
+            unlockedDate: unlockedAt > 0 ? new Date(unlockedAt * 1000) : undefined,
+            tags: achievement.tagIds?.map((id) => tagsById.get(id)).filter((tag) => tag !== undefined),
+            estimatedUnlockCount:
+              totalPlayers !== undefined && Number.isFinite(achievement.localPercentage)
+                ? Math.round((achievement.localPercentage / 100) * totalPlayers)
+                : undefined,
+            totalPlayers,
             isHidden: steamAchievement?.bHidden ?? false,
           };
         });
@@ -110,9 +138,9 @@ export function useAchievementData(appId: string): AchievementDataHook {
           .map((achievement) => achievement.apiName);
 
         const updatedGroups = await enrichGroups(
-          Number(appId),
-          [{ achievementApiNames: baseGameAchievements }, ...groupsData],
-          scrapedData?.updates,
+          gameInfoData,
+          { achievementApiNames: baseGameAchievements },
+          groupsData,
         );
         if (!active) return;
 
@@ -133,7 +161,7 @@ export function useAchievementData(appId: string): AchievementDataHook {
     return (): void => {
       active = false;
     };
-  }, [appId, loadVersion]);
+  }, [appId, includeMultiplayerGroup, loadVersion]);
 
   const silentReload = useCallback(() => {
     setLoadVersion((version) => version + 1);

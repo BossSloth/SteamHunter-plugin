@@ -66,6 +66,7 @@ export function AchievementContent({
                 setShowPreferences(true);
               }}
               appId={appId}
+              gameInfo={data.gameInfo}
               searchQuery={searchQuery}
               onSearchChange={onSearchChange}
             />

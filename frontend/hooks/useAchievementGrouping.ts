@@ -88,18 +88,26 @@ function getGroupedAchievements(
   }
 }
 
-function useProcessedGroups(data: AchievementDataHook, viewSettings: ViewSettings, searchQuery: string): ProcessedGroup[] {
+function useProcessedGroups(
+  data: AchievementDataHook,
+  viewSettings: ViewSettings,
+  searchQuery: string,
+): ProcessedGroup[] {
   const { groupBy, sortBy, reverse, showUnlocked } = viewSettings;
   const gameName = data.gameInfo.name;
   const deferredQuery = useDeferredValue(searchQuery);
 
   const sortedGroups = useMemo(() => {
     const byApiName = new Map(data.achievements.map((achievement) => [achievement.apiName, achievement]));
+    const occurrences = new Map<string, number>();
 
     return getGroupedAchievements(data.achievements, data.groups, groupBy).map((group, index) => {
       const achievements = group.achievementApiNames.map((name) => byApiName.get(name)).filter((a) => a !== undefined);
-      // Keep the base/DLC rows mounted when switching between grouping modes that share them.
-      const key = groupBy === GroupBy.Unlocked ? `unlocked:${index}` : `source:${Math.max(0, data.groups.indexOf(group))}`;
+      // Inserting the Multiplayer group should not move another group's expansion state.
+      const identity = JSON.stringify([group.dlcAppId, group.name]);
+      const occurrence = occurrences.get(identity) ?? 0;
+      occurrences.set(identity, occurrence + 1);
+      const key = groupBy === GroupBy.Unlocked ? `unlocked:${index}` : `source:${identity}:${occurrence}`;
 
       return {
         group,
@@ -124,8 +132,7 @@ function useProcessedGroups(data: AchievementDataHook, viewSettings: ViewSetting
                 && (matchesGroup
                   || achievement.name.toLowerCase().includes(query)
                   || achievement.description.toLowerCase().includes(query)
-                  || (achievement.tags !== undefined
-                    && Object.keys(achievement.tags).some((tag) => tag.toLowerCase().includes(query)))),
+                  || achievement.tags?.some((tag) => tag.displayName.toLowerCase().includes(query)) === true),
             );
       const totalPoints = groupAchievements.reduce((sum, a) => sum + a.points, 0);
 
@@ -134,7 +141,7 @@ function useProcessedGroups(data: AchievementDataHook, viewSettings: ViewSetting
         groupAchievements,
         key,
         navigationKey,
-        summary: getAchievementGroupSummary(group, groupAchievements, gameName),
+        summary: getAchievementGroupSummary(group, groupAchievements, gameName, group.name, achievements),
         totalPoints,
       };
     });
@@ -149,10 +156,14 @@ export function useAchievementGrouping(
   const processedGroups = useProcessedGroups(data, viewSettings, searchQuery);
   const [expansionOverrides, setExpansionOverrides] = useState(() => new Map<string, boolean>());
   const navigationKeys = useMemo(() => processedGroups.map((group) => group.navigationKey), [processedGroups]);
-  const groups = useMemo((): DisplayedGroup[] => processedGroups.map((group) => ({
-    ...group,
-    isExpanded: expansionOverrides.get(group.navigationKey) ?? group.group.isUnownedDlc !== true,
-  })), [processedGroups, expansionOverrides]);
+  const groups = useMemo(
+    (): DisplayedGroup[] =>
+      processedGroups.map((group) => ({
+        ...group,
+        isExpanded: expansionOverrides.get(group.navigationKey) ?? group.group.isUnownedDlc !== true,
+      })),
+    [processedGroups, expansionOverrides],
+  );
   const allGroupsExpanded = groups.every((group) => group.isExpanded);
 
   const setGroupExpanded = useCallback((key: string, expanded: boolean): void => {

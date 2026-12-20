@@ -1,13 +1,12 @@
 import { callable } from '@steambrew/client';
 import {
-  AchievementData,
   AchievementGroupData,
+  AchievementTag,
   RequestAchievementGroupsResponse,
-  ScrapedAchievementsResponse,
   SteamGameInfo,
+  SteamHuntersAchievement,
 } from './components/types';
 import { AppCache, getCachedData, setCachedData } from './utils/cache';
-import { BackendScrapedResponse, processScrapedModel } from './utils/scraper';
 
 interface ResponseError {
   error?: string;
@@ -16,12 +15,14 @@ interface ResponseError {
 type ApiResponse<T> = T & ResponseError;
 
 const API = {
-  groups: callable<[{ appId: string }], string>('RequestAchievementGroups'),
+  groups: callable<[{ appId: string; includeMultiplayerGroup: boolean }], string>('RequestAchievementGroups'),
   achievements: callable<[{ appId: string }], string>('RequestAchievements'),
+  tags: callable<[], string>('RequestAchievementTags'),
   gameInfo: callable<[{ appId: string }], string>('RequestSteamGameInfo'),
-  updates: callable<[{ appId: string }], string>('RequestAchievementUpdates'),
-  scrapedDetails: callable<[{ appId: string }], string>('ScrapeAchievementDetails'),
+  dlcGameInfo: callable<[{ appIds: string }], string>('RequestDlcGameInfo'),
 };
+
+let tagsRequest: Promise<AchievementTag[]> | undefined;
 
 function handleTimeoutError(error: string, context: string): never {
   if (error.includes('timed out')) {
@@ -30,71 +31,68 @@ function handleTimeoutError(error: string, context: string): never {
   throw new Error(error);
 }
 
-async function fetchAndCache<T>(
-  appId: string,
-  backendCallable: (typeof API)[keyof typeof API],
-  cacheKey: keyof AppCache,
-): Promise<T> {
+async function fetchResponse<T>(request: () => Promise<string>, context: string): Promise<T> {
+  const responseStr = await request();
+  let response: ApiResponse<T> | null;
+  try {
+    response = JSON.parse(responseStr) as ApiResponse<T> | null;
+  } catch (error) {
+    throw new Error(`Failed to parse ${context} response: ${String(error)}\n${responseStr}`, { cause: error });
+  }
+
+  if (!response) {
+    throw new Error(`Invalid ${context} response: ${JSON.stringify(response)}`);
+  }
+
+  if (response.error !== undefined) {
+    handleTimeoutError(response.error, context);
+  }
+
+  return response;
+}
+
+async function fetchAndCache<T>(appId: string, request: () => Promise<string>, cacheKey: keyof AppCache): Promise<T> {
   const cachedData = getCachedData<T>(appId, cacheKey);
   if (cachedData !== null) {
     return cachedData;
   }
 
-  const responseStr = await backendCallable({ appId });
-  let response: ApiResponse<T> | null;
-  try {
-    response = JSON.parse(responseStr) as ApiResponse<T> | null;
-  } catch (error) {
-    throw new Error(`Failed to parse ${cacheKey} response: ${String(error)}\n${responseStr}`, { cause: error });
-  }
-
-  if (!response) {
-    throw new Error(`Invalid ${cacheKey} response: ${JSON.stringify(response)}`);
-  }
-
-  if (response.error !== undefined) {
-    handleTimeoutError(response.error, cacheKey);
-  }
-
+  const response = await fetchResponse<T>(request, cacheKey);
   setCachedData(appId, cacheKey, response);
 
   return response;
 }
 
-export async function getGroups(appId: string): Promise<AchievementGroupData[] | null> {
-  return (await fetchAndCache<RequestAchievementGroupsResponse>(appId, API.groups, 'groups')).groups;
+export async function getGroups(appId: string, includeMultiplayerGroup = false): Promise<AchievementGroupData[]> {
+  const cacheKey = includeMultiplayerGroup ? 'groupsWithMultiplayer' : 'groups';
+  const response = await fetchAndCache<RequestAchievementGroupsResponse>(
+    appId,
+    async () => API.groups({ appId, includeMultiplayerGroup }),
+    cacheKey,
+  );
+
+  return response.groups;
 }
 
-export async function getAchievements(appId: string): Promise<AchievementData[] | null> {
-  return fetchAndCache<AchievementData[]>(appId, API.achievements, 'achievements');
+export async function getAchievements(appId: string): Promise<SteamHuntersAchievement[]> {
+  return fetchAndCache<SteamHuntersAchievement[]>(appId, async () => API.achievements({ appId }), 'achievements');
 }
 
-export async function getSteamGameInfo(appId: string): Promise<SteamGameInfo | null> {
-  return fetchAndCache<SteamGameInfo>(appId, API.gameInfo, 'gameInfo');
+export async function getAchievementTags(): Promise<AchievementTag[]> {
+  tagsRequest ??= fetchResponse<AchievementTag[]>(API.tags, 'achievement tags').catch((error: unknown) => {
+    tagsRequest = undefined;
+    throw error;
+  });
+
+  return tagsRequest;
 }
 
-export async function getScrapedDetails(appId: string): Promise<ScrapedAchievementsResponse | null> {
-  return null;
+export async function getSteamGameInfo(appId: string): Promise<SteamGameInfo> {
+  return fetchAndCache<SteamGameInfo>(appId, async () => API.gameInfo({ appId }), 'gameInfo');
+}
 
-  const cachedData = getCachedData<ScrapedAchievementsResponse>(appId, 'scrapedDetails');
-  if (cachedData !== null) {
-    return cachedData;
-  }
+export async function getDlcGameInfo(appId: string, dlcAppIds: readonly number[]): Promise<SteamGameInfo[]> {
+  const appIds = dlcAppIds.join(',');
 
-  const backendResponse = await fetchAndCache<BackendScrapedResponse>(appId, API.scrapedDetails, 'scrapedDetails');
-  if (!backendResponse.success || backendResponse.modelText === undefined) {
-    return { success: false, achievements: {}, updates: [] };
-  }
-
-  const { achievements, updates } = processScrapedModel(backendResponse.modelText ?? '');
-
-  const finalResponse: ScrapedAchievementsResponse = {
-    success: true,
-    achievements,
-    updates,
-  };
-
-  setCachedData(appId, 'scrapedDetails', finalResponse);
-
-  return finalResponse;
+  return fetchAndCache<SteamGameInfo[]>(appId, async () => API.dlcGameInfo({ appIds }), 'dlcGameInfo');
 }

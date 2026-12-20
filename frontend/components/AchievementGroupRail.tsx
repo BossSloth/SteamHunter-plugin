@@ -1,5 +1,6 @@
 import { Button, GamepadButton } from '@steambrew/client';
 import React, { JSX, useLayoutEffect, useRef } from 'react';
+import { numberFormatter, percentageFormatter } from 'shared';
 import { ControllerFocusable } from '../SteamComponents';
 import { Tooltip } from './Tooltip';
 import { AchievementGroupSummary } from './achievementGroupSummary';
@@ -52,11 +53,19 @@ function GroupTooltip({
       <strong>{isDlc ? `DLC: ${title}` : title}</strong>
       {releaseDate !== undefined && <span className="steam-hunters-group-tooltip-date">{releaseDate}</span>}
       <span>
-        {`${count} ${count === 1 ? 'achievement' : 'achievements'}${showPoints ? ` worth ${totalPoints} points` : ''}`}
+        {numberFormatter.format(count)} {count === 1 ? 'achievement' : 'achievements'}
+        {showPoints && ` worth ${numberFormatter.format(totalPoints)} points`}
       </span>
-      {isUnownedDlc
-        ? <span>Available in Steam Store</span>
-        : showUnlocked && count > 0 && <span>{`${unlockedCount}/${count} unlocked (${progressPercentage.toFixed(1)}%)`}</span>}
+      {isUnownedDlc ? (
+        <span>Available in Steam Store</span>
+      ) : (
+        showUnlocked && count > 0 && (
+          <span>
+            {numberFormatter.format(unlockedCount)}/{numberFormatter.format(count)} unlocked (
+            {percentageFormatter.format(progressPercentage / 100)})
+          </span>
+        )
+      )}
     </div>
   );
 }
@@ -108,7 +117,9 @@ export function AchievementGroupRail({
               }}
               onGamepadFocus={(event) => {
                 const view = railRef.current?.ownerDocument.defaultView ?? undefined;
-                if (view !== undefined && event.currentTarget instanceof view.Element) revealMarker(event.currentTarget);
+                if (view !== undefined && event.currentTarget instanceof view.Element) {
+                  revealMarker(event.currentTarget);
+                }
               }}
               onOKActionDescription="Jump to group"
               onOKButton={() => {
