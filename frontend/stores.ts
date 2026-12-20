@@ -27,7 +27,7 @@ const rowPreferenceDefaults = {
 
 const defaultsGlobalPreferences: GlobalPreferences = {
   ...rowPreferenceDefaults,
-  cacheDurationDays: 90,
+  cacheDurationDays: 30,
   showHltb: false,
   showHltbPlayerCount: false,
 };
@@ -42,8 +42,16 @@ const standardDefaults: ViewSettings = {
 
 const persistOptions: PersistOptions<AchievementState> = {
   name: 'steamhunter-settings',
-  version: 1,
+  version: 2,
   storage: createJSONStorage(() => localStorage),
+  migrate: (persistedState, version) => {
+    const state = persistedState as AchievementState;
+    if (version === 1 && state.cacheDurationDays === 90) {
+      return { ...state, cacheDurationDays: defaultsGlobalPreferences.cacheDurationDays };
+    }
+
+    return state;
+  },
   partialize: (state) => {
     // Dynamically make it from the GlobalPreferences interface
     const globalPrefs: Partial<GlobalPreferences> = {};

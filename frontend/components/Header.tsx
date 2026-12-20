@@ -1,6 +1,7 @@
 import { Button, Dropdown, Focusable, SingleDropdownOption, TextField, Toggle } from '@steambrew/client';
 import React, { JSX } from 'react';
 import { FaGear } from 'react-icons/fa6';
+import { dateFormatter } from 'shared';
 import { useAchievementStore } from '../stores';
 import { clearAppCache, getCacheDate } from '../utils/cache';
 import { ErrorDisplay } from './ErrorDisplay';
@@ -164,18 +165,13 @@ export function Header({
 }
 
 function CacheTooltipContent({ appId }: { readonly appId: string }): JSX.Element {
+  const cacheDate = getCacheDate(appId);
+
   return (
     <span>
-      Cache was last updated on
+      Last cache update
       <br />
-      {getCacheDate(appId)?.toLocaleString(undefined, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      }) ?? 'never'}
+      {cacheDate ? dateFormatter.format(cacheDate) : 'Never'}
       <br />
       <br />
       Clears the SteamHunters cache for this game.

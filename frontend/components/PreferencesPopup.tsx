@@ -77,7 +77,8 @@ function CacheDurationSelector({ value, onChange }: CacheDurationSelectorProps):
       <div className="preference-info">
         <div className="preference-label">Cache duration</div>
         <div className="preference-description">
-          How long achievement data is stored locally (in days) before being re-fetched from SteamHunters.
+          How long achievement data is stored locally (in days). Games updated in Steam within the past week are cached
+          for at most one day.
         </div>
       </div>
       <input

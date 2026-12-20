@@ -5,10 +5,11 @@ import { useAchievementStore } from '../stores';
 
 const CACHE_KEY = 'steamhunters_cache';
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const RECENT_UPDATE_WINDOW_MS = 7 * DAY_IN_MS;
 
 interface CacheEntry<T> {
   data: T;
-  timestamp: number;
+  updatedAt?: number;
 }
 
 export interface AppCache {
@@ -30,6 +31,22 @@ function setStore(store: CacheStore): void {
   localStorage.setItem(CACHE_KEY, JSON.stringify(store));
 }
 
+function hasExpired(appId: string, cachedAt: number): boolean {
+  const now = Date.now();
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- Steam initializes its details store separately.
+  const gameUpdatedAt = (window.appDetailsStore?.GetAppDetails(Number(appId))?.rtLastUpdated ?? 0) * 1000;
+  const configuredDays = useAchievementStore.getState().cacheDurationDays;
+
+  if (gameUpdatedAt > 0 && gameUpdatedAt <= now) {
+    if (gameUpdatedAt > cachedAt) return true;
+    if (cachedAt - gameUpdatedAt <= RECENT_UPDATE_WINDOW_MS) {
+      return now - cachedAt >= Math.min(configuredDays, 1) * DAY_IN_MS;
+    }
+  }
+
+  return now - cachedAt >= configuredDays * DAY_IN_MS;
+}
+
 export function getCachedData<T>(appId: string, type: keyof AppCache): T | null {
   try {
     const store = getStore();
@@ -43,8 +60,8 @@ export function getCachedData<T>(appId: string, type: keyof AppCache): T | null 
       return null;
     }
 
-    // Check if cache is expired
-    if (Date.now() > entry.timestamp) {
+    // Old entries without a refresh time cannot be aged under the new policy.
+    if (entry.updatedAt === undefined || hasExpired(appId, entry.updatedAt)) {
       delete appCache[type];
       if (Object.keys(appCache).length === 0) {
         delete store[appId];
@@ -62,14 +79,14 @@ export function getCachedData<T>(appId: string, type: keyof AppCache): T | null 
   }
 }
 
-export function setCachedData(appId: string, type: keyof AppCache, data: unknown, extraCacheDuration = 0): void {
+export function setCachedData(appId: string, type: keyof AppCache, data: unknown): void {
   try {
     const store = getStore();
     store[appId] ??= {};
 
     store[appId][type] = {
       data,
-      timestamp: Date.now() + useAchievementStore.getState().cacheDurationDays * DAY_IN_MS + extraCacheDuration,
+      updatedAt: Date.now(),
     };
     setStore(store);
   } catch (error) {
@@ -89,18 +106,9 @@ export function clearAppCache(appId: string): void {
 
 export function getCacheDate(appId: string, type: keyof AppCache = 'achievements'): Date | null {
   try {
-    const store = getStore();
-    const appCache = store[appId];
-    if (!appCache) {
-      return null;
-    }
+    const updatedAt = getStore()[appId]?.[type]?.updatedAt;
 
-    const entry = appCache[type];
-    if (!entry) {
-      return null;
-    }
-
-    return new Date(entry.timestamp);
+    return updatedAt === undefined ? null : new Date(updatedAt);
   } catch (error) {
     console.error('Error reading from cache:', error);
 

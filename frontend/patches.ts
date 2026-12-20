@@ -5,13 +5,13 @@ import { AchievementGroup, AchievementSchema, GroupAchievement, UserAchievements
 const groupPromises = new Map<string, Promise<AchievementGroupData[] | null>>();
 
 async function getGroupsPromise(appId: string): Promise<AchievementGroupData[] | null> {
-  if (groupPromises.has(appId)) {
-    // oxlint-disable-next-line typescript/no-non-null-assertion
-    return groupPromises.get(appId)!;
+  let promise = groupPromises.get(appId);
+  if (promise === undefined) {
+    promise = getGroups(appId).finally(() => {
+      groupPromises.delete(appId);
+    });
+    groupPromises.set(appId, promise);
   }
-
-  const promise = getGroups(appId);
-  groupPromises.set(appId, promise);
 
   return promise;
 }

@@ -11,3 +11,11 @@ export async function getBannerImage(appId: number): Promise<string> {
 }
 
 export const SteamLocale = GetIntlSteamLocale();
+export const dateFormatter = new Intl.DateTimeFormat(SteamLocale, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  hourCycle: 'h23',
+});

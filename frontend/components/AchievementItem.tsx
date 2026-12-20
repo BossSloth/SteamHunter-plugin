@@ -1,5 +1,5 @@
 import React, { JSX, useEffect, useRef } from 'react';
-import { SteamLocale } from 'shared';
+import { dateFormatter, SteamLocale } from 'shared';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementIcon, SteamIconCss } from '../SteamComponents';
 import { AchievementDisplaySettings, useAchievementStore } from '../stores';
@@ -17,14 +17,6 @@ const percentageFormatter = new Intl.NumberFormat(SteamLocale, {
   style: 'percent',
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
-});
-const dateFormatter = new Intl.DateTimeFormat(SteamLocale, {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: 'numeric',
-  hourCycle: 'h23',
 });
 
 function getRarityClass(percentage: number): string {
