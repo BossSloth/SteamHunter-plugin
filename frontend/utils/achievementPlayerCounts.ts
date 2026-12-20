@@ -33,24 +33,112 @@ function greatestCommonDivisor(a: number, b: number): number {
   return a;
 }
 
-function inferGroupQualifiedCount(percentages: readonly number[], maxPlayers: number): number | undefined {
+interface QualifiedCountRange {
+  denominator: number;
+  groupIndex: number;
+  lower: number;
+  upper: number;
+}
+
+function getGroupDenominator(percentages: readonly number[], maxPlayers: number): number | undefined {
   // Distinct fractions with denominators up to maxPlayers must be distinguishable at API precision.
   if (2 * ratioTolerance * maxPlayers ** 2 >= 1) return undefined;
 
   let commonDenominator = 1;
-  let informativeRatios = 0;
   for (const percentage of percentages) {
     const denominator = getRatioDenominator(percentage, maxPlayers);
     if (denominator === undefined) return undefined;
     if (denominator === 1) continue;
 
-    informativeRatios++;
     commonDenominator = (commonDenominator / greatestCommonDivisor(commonDenominator, denominator)) * denominator;
     if (commonDenominator > maxPlayers) return undefined;
   }
 
-  // Any multiple also fits the ratios. Use the count only if no other multiple fits in the base-game pool.
-  return informativeRatios >= 2 && commonDenominator > maxPlayers / 2 ? commonDenominator : undefined;
+  return commonDenominator;
+}
+
+function alignLower(lower: number, denominator: number): number {
+  return Math.ceil(lower / denominator) * denominator;
+}
+
+function alignUpper(upper: number, denominator: number): number {
+  return Math.floor(upper / denominator) * denominator;
+}
+
+function getDirectQualifiedCounts(
+  ranges: readonly QualifiedCountRange[],
+  groupCount: number,
+  maxPlayers: number,
+): (number | undefined)[] {
+  const qualifiedCounts: (number | undefined)[] = Array.from({ length: groupCount });
+  for (const { denominator, groupIndex } of ranges) {
+    if (denominator * 2 > maxPlayers) qualifiedCounts[groupIndex] = denominator;
+  }
+
+  return qualifiedCounts;
+}
+
+function propagateQualifiedCountRanges(ranges: QualifiedCountRange[]): boolean {
+  let changed = true;
+  while (changed) {
+    changed = false;
+
+    for (const range of ranges) {
+      const lower = alignLower(range.lower, range.denominator);
+      const upper = alignUpper(range.upper, range.denominator);
+      if (lower > upper) {
+        return false;
+      }
+      if (lower !== range.lower || upper !== range.upper) {
+        range.lower = lower;
+        range.upper = upper;
+        changed = true;
+      }
+    }
+
+    for (let index = 1; index < ranges.length; index++) {
+      const current = ranges[index];
+      const previous = ranges[index - 1];
+      if (current === undefined || previous === undefined) continue;
+
+      const upper = Math.min(current.upper, previous.upper);
+      if (upper !== current.upper) {
+        current.upper = upper;
+        changed = true;
+      }
+    }
+
+    for (let index = ranges.length - 2; index >= 0; index--) {
+      const current = ranges[index];
+      const next = ranges[index + 1];
+      if (current === undefined || next === undefined) continue;
+
+      const lower = Math.max(current.lower, next.lower);
+      if (lower !== current.lower) {
+        current.lower = lower;
+        changed = true;
+      }
+    }
+  }
+
+  return true;
+}
+
+function inferGroupQualifiedCounts(allPercentages: readonly (readonly number[])[], maxPlayers: number): (number | undefined)[] {
+  const ranges: QualifiedCountRange[] = [];
+  for (const [groupIndex, percentages] of allPercentages.entries()) {
+    const denominator = getGroupDenominator(percentages, maxPlayers);
+    if (denominator !== undefined) ranges.push({ denominator, groupIndex, lower: 1, upper: maxPlayers });
+  }
+
+  if (!propagateQualifiedCountRanges(ranges)) return getDirectQualifiedCounts(ranges, allPercentages.length, maxPlayers);
+
+  const qualifiedCounts: (number | undefined)[] = Array.from({ length: allPercentages.length });
+  for (const { groupIndex, lower, upper } of ranges) {
+    if (lower === upper) qualifiedCounts[groupIndex] = lower;
+  }
+
+  return qualifiedCounts;
 }
 
 export function getQualifiedPlayersByAchievement(
@@ -69,11 +157,14 @@ export function getQualifiedPlayersByAchievement(
     achievements.map(({ apiName }) => [apiName, baseQualifiedCount]),
   );
 
-  for (const { achievementApiNames } of releaseGroups) {
-    const percentages = achievementApiNames.map((name) => percentagesByName.get(name)).filter((p) => p !== undefined);
-    const qualifiedCount = inferGroupQualifiedCount(percentages, baseQualifiedCount);
+  const groupPercentages = releaseGroups.map(({ achievementApiNames }) =>
+    achievementApiNames.map((name) => percentagesByName.get(name)).filter((p) => p !== undefined),
+  );
+  const qualifiedCounts = inferGroupQualifiedCounts(groupPercentages, baseQualifiedCount);
+
+  for (const [index, { achievementApiNames }] of releaseGroups.entries()) {
     for (const name of achievementApiNames) {
-      qualifiedByName.set(name, qualifiedCount);
+      qualifiedByName.set(name, qualifiedCounts[index]);
     }
   }
 
