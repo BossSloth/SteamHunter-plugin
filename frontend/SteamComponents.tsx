@@ -4,11 +4,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
-import { findModuleByExport, findModuleExport } from '@steambrew/client';
+import { FooterLegendProps, GamepadButton, findModuleByExport, findModuleExport } from '@steambrew/client';
 import { CSSProperties, FC, HTMLAttributes, PropsWithChildren, ReactNode, Ref } from 'react';
 
 export interface SteamTooltipProps extends PropsWithChildren {
   bDisabled?: boolean;
+  bPortalToBody?: boolean;
   direction?: 'top' | 'bottom' | 'left' | 'right'; // Default: 'right'
   nDelayShowMS?: number;
   ref?: Ref<HTMLDivElement>;
@@ -26,15 +27,22 @@ export const SteamTooltip = findModuleExport((e: unknown) => {
   return source.includes('tooltipProps') && source.includes('tool-tip-source') && source.includes('toolTipContent');
 }) as FC<SteamTooltipProps>;
 
-interface ControllerFocusableProps extends PropsWithChildren, React.HTMLAttributes<HTMLDivElement> {
+export interface ControllerNavHandle {
+  TakeFocus(button: GamepadButton): boolean;
+}
+
+interface ControllerFocusableProps extends PropsWithChildren, React.HTMLAttributes<HTMLDivElement>, FooterLegendProps {
+  fnScrollIntoViewHandler?(): boolean;
   onActivate?(e: unknown): void;
   onClick?(): void;
   onFocusWithin?(): void;
-  onGamepadBlur?(): void;
-  onGamepadFocus?(): void;
 
+  childFocusDisabled?: boolean;
+  'flow-children'?: 'column' | 'geometric';
+  focusable?: boolean;
+  navRef?: Ref<ControllerNavHandle>;
   noFocusRing?: boolean;
-  onOKActionDescription?: string | null;
+  ref?: Ref<HTMLDivElement>;
 }
 
 const focusableModule: object | undefined = findModuleByExport(

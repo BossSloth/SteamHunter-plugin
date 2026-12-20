@@ -1,8 +1,12 @@
 import React, { JSX, PropsWithChildren, useEffect, useImperativeHandle, useRef } from 'react';
-import { SteamTooltip } from '../SteamComponents';
+import { SteamTooltip, SteamTooltipProps } from '../SteamComponents';
 
 export interface TooltipProps extends PropsWithChildren {
+  readonly delayMs?: number;
+  readonly direction?: SteamTooltipProps['direction'];
+  readonly portalToBody?: boolean;
   readonly showTooltipOnControllerFocus?: boolean;
+  readonly showTooltipOnKeyboardFocus?: boolean;
   readonly toolTipContent: React.ReactNode;
   readonly variant?: 'text' | 'card';
 }
@@ -12,10 +16,21 @@ export interface TooltipRef {
   show(): void;
 }
 
+function setTooltipVisible(element: HTMLDivElement | null, visible: boolean): void {
+  if (element === null) return;
+  const view = element.ownerDocument.defaultView;
+  if (view === null) return;
+  element.dispatchEvent(new view.MouseEvent(visible ? 'mouseover' : 'mouseout', { bubbles: true }));
+}
+
 export function Tooltip({
+  delayMs,
+  direction,
+  portalToBody,
   ref,
   toolTipContent,
   showTooltipOnControllerFocus = true,
+  showTooltipOnKeyboardFocus = false,
   variant = 'text',
   children,
 }: TooltipProps & { ref?: React.Ref<TooltipRef> }): JSX.Element {
@@ -24,43 +39,59 @@ export function Tooltip({
 
   useImperativeHandle(ref, () => ({
     show(): void {
-      containerRef.current?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      setTooltipVisible(containerRef.current, true);
     },
     hide(): void {
-      containerRef.current?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      setTooltipVisible(containerRef.current, false);
     },
   }));
 
   useEffect(() => {
-    if (!showTooltipOnControllerFocus) return undefined;
-
     const element = containerRef.current;
-    if (element === null) return undefined;
+    if (element === null || (!showTooltipOnControllerFocus && !showTooltipOnKeyboardFocus)) return undefined;
+    let shownForFocus = false;
 
     function handleFocus(): void {
-      element?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      if (shownForFocus) return;
+      shownForFocus = true;
+      setTooltipVisible(element, true);
     }
 
     function handleBlur(): void {
-      element?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+      if (!shownForFocus) return;
+      shownForFocus = false;
+      setTooltipVisible(element, false);
     }
 
-    element.addEventListener('vgp_onfocus', handleFocus);
-    element.addEventListener('vgp_onblur', handleBlur);
+    function handleKeyboardFocus(): void {
+      if (element?.matches(':has(:focus-visible)') === true) handleFocus();
+    }
+
+    if (showTooltipOnControllerFocus) {
+      element.addEventListener('vgp_onfocus', handleFocus);
+      element.addEventListener('vgp_onblur', handleBlur);
+    }
+    if (showTooltipOnKeyboardFocus) {
+      element.addEventListener('focusin', handleKeyboardFocus);
+      element.addEventListener('focusout', handleBlur);
+    }
 
     return (): void => {
       element.removeEventListener('vgp_onfocus', handleFocus);
       element.removeEventListener('vgp_onblur', handleBlur);
+      element.removeEventListener('focusin', handleKeyboardFocus);
+      element.removeEventListener('focusout', handleBlur);
     };
-  }, [showTooltipOnControllerFocus]);
+  }, [showTooltipOnControllerFocus, showTooltipOnKeyboardFocus]);
 
   return (
     <SteamTooltip
       ref={containerRef}
+      bPortalToBody={portalToBody}
       style={showTooltipOnControllerFocus ? undefined : { display: 'inline-flex' }}
       toolTipContent={toolTipContent}
-      direction={isCard ? 'bottom' : 'top'}
-      nDelayShowMS={isCard ? 300 : 100}
+      direction={direction ?? (isCard ? 'bottom' : 'top')}
+      nDelayShowMS={delayMs ?? (isCard ? 300 : 100)}
       strTooltipClassname={isCard ? 'steam-hunters-tooltip steam-hunters-tooltip-card' : 'steam-hunters-tooltip'}
     >
       {children}

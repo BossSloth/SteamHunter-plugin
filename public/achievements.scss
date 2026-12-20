@@ -9,6 +9,7 @@ $secondary-text: #8f98a0;
 $tooltip-background: #16202d;
 $warning-color: #f4a261;
 $danger-color: #e63946;
+$dlc-header-color: #54346b;
 
 // Mixins
 @mixin flex-between {
@@ -61,6 +62,92 @@ $danger-color: #e63946;
 
   .css-error {
     display: none;
+  }
+
+  .achievement-group-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+
+    &:has(> .achievement-group-rail) {
+      container-type: inline-size;
+    }
+  }
+
+  .achievement-group-main {
+    grid-area: 1 / 1;
+  }
+
+  .achievement-group-rail {
+    // Leave room for Steam's close button when the rail sticks to the viewport.
+    --sh-rail-top-gap: 40px;
+    --sh-rail-inset: calc(var(--sh-scrollport-inset, 0px) + var(--sh-rail-top-gap));
+    grid-area: 1 / 2;
+    position: sticky;
+    top: calc(var(--sh-rail-inset) - var(--sh-scrollport-padding-top, 0px));
+    z-index: 1;
+    margin-inline-start: 4px;
+    max-height: max(0px, calc(var(--sh-scrollport-height, 100vh) - var(--sh-rail-inset) - 4px));
+    overflow: hidden auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+  }
+
+  .achievement-group-rail-items {
+    display: flex;
+    flex-direction: column;
+  }
+
+  button.achievement-group-rail-marker {
+    --sh-marker-color: #d9e3eb;
+    --sh-marker-current-color: #{$accent-color};
+    @include flex-center;
+    appearance: none;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    box-shadow: none;
+    cursor: pointer;
+
+    &[data-group-kind='dlc'] {
+      --sh-marker-color: #cf8cff;
+      --sh-marker-current-color: #e3bbff;
+    }
+
+    &[data-group-kind='unowned'] {
+      --sh-marker-color: #838d9a;
+      --sh-marker-current-color: #a5b0bf;
+    }
+
+    > span {
+      width: 12px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--sh-marker-color);
+    }
+
+    &:hover,
+    &.gpfocus {
+      background: $hover-background;
+    }
+
+    &[aria-current='location'] > span {
+      width: 16px;
+      background: var(--sh-marker-current-color);
+    }
+
+    &:focus-visible,
+    &.gpfocus {
+      outline: 1px solid $text-color;
+      outline-offset: -2px;
+    }
   }
 
   .achievements-header {
@@ -224,14 +311,14 @@ $danger-color: #e63946;
 
     &--dlc {
       .group-header {
-        background: radial-gradient(70% 277% at 21% 24%, rgb(84, 52, 107) 0%, rgb(61, 34, 78));
+        background: radial-gradient(70% 277% at 21% 24%, $dlc-header-color 0%, rgb(61, 34, 78));
       }
     }
 
     &--unowned {
       .group-header {
         background: var(--color-greyneutral-7, #2d323d);
-        border: 1px solid var(--color-purple-6, #54346b);
+        border: 1px solid var(--color-purple-6, $dlc-header-color);
       }
     }
   }
@@ -550,6 +637,51 @@ $danger-color: #e63946;
     }
   }
 
+  @container (max-width: 420px) {
+    .achievement-group-main {
+      .header-top-row,
+      .header-actions,
+      .group-header {
+        flex-wrap: wrap;
+      }
+
+      .search-container {
+        flex-basis: 100%;
+        max-width: none;
+      }
+
+      .group-header {
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .group-info {
+        flex-basis: 100%;
+        gap: 8px;
+      }
+
+      .group-image,
+      .group-image:hover {
+        width: min(30%, 100px);
+        height: 40px;
+      }
+
+      .group-title-row {
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .progress-container > :last-child {
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      .group-right {
+        margin-left: 0;
+      }
+    }
+  }
+
   // Preferences Popup Styles
   .preferences-overlay {
     position: fixed;
@@ -751,6 +883,24 @@ $danger-color: #e63946;
   max-width: none;
   padding: 0;
   text-align: start;
+}
+
+.steam-hunters-tooltip:has(.steam-hunters-group-tooltip) {
+  pointer-events: none;
+}
+
+.steam-hunters-group-tooltip {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+
+  strong {
+    color: #fff;
+  }
+
+  &-date {
+    color: $accent-color;
+  }
 }
 
 .steam-hunters-achievement-tooltip {

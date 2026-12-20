@@ -4,12 +4,12 @@ import React, { JSX, useState } from 'react';
 import { ControllerFocusable } from 'SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementGroup } from './AchievementGroup';
-import { ProcessedGroup } from './AchievementPage';
-import { AchievementData, Obtainability } from './types';
+import { AchievementData, AchievementGroupData, Obtainability } from './types';
 
 interface PreferencesPopupProps {
   onClose(): void;
-  readonly processedGroup: ProcessedGroup;
+  readonly groupInfo: AchievementGroupData;
+  readonly sourceAchievements: readonly AchievementData[];
 }
 
 const PREVIEW_ACHIEVEMENT: AchievementData = {
@@ -122,13 +122,13 @@ function getRandomImage(images: readonly string[]): string {
   return images[Math.floor(Math.random() * images.length)] ?? '';
 }
 
-export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupProps): JSX.Element {
+export function PreferencesPopup({ onClose, groupInfo, sourceAchievements }: PreferencesPopupProps): JSX.Element {
   const settings = useAchievementStore();
   const { setPreferences } = settings;
   const [previewExpanded, setPreviewExpanded] = useState(true);
 
   const [previewAchievements] = useState<AchievementData[]>(() => {
-    const images = processedGroup.groupAchievements.map((achievement) => achievement.strImage);
+    const images = sourceAchievements.map((achievement) => achievement.strImage);
 
     return [
       { ...PREVIEW_ACHIEVEMENT, strImage: getRandomImage(images) },
@@ -239,7 +239,7 @@ export function PreferencesPopup({ onClose, processedGroup }: PreferencesPopupPr
           <h3 className="preview-text">Preview</h3>
           <div className="preview-window">
             <AchievementGroup
-              groupInfo={processedGroup.group}
+              groupInfo={groupInfo}
               title={PREVIEW_GROUP.name}
               achievements={previewAchievements}
               totalPoints={previewAchievements.reduce((acc, achievement) => acc + achievement.points, 0)}
