@@ -45,7 +45,7 @@
     "oxlint": "^1.88.0",
     "oxlint-tsgolint": "^7.0.2004",
     "semantic-release": "^25.0.9",
-    "steam-types": "^2.2.0",
+    "steam-types": "^2.4.0",
     "typescript": "^6.0.3"
   },
   "patchedDependencies": {

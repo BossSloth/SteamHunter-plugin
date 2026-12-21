@@ -33,7 +33,7 @@
         "oxlint": "^1.88.0",
         "oxlint-tsgolint": "^7.0.2004",
         "semantic-release": "^25.0.9",
-        "steam-types": "^2.2.0",
+        "steam-types": "^2.4.0",
         "typescript": "^6.0.3",
       },
     },
@@ -613,7 +613,7 @@
 
     "@stylistic/eslint-plugin": ["@stylistic/eslint-plugin@5.10.0", "", { "dependencies": { "@eslint-community/eslint-utils": "^4.9.1", "@typescript-eslint/types": "^8.56.0", "eslint-visitor-keys": "^4.2.1", "espree": "^10.4.0", "estraverse": "^5.3.0", "picomatch": "^4.0.3" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0" } }, "sha512-nPK52ZHvot8Ju/0A4ucSX1dcPV2/1clx0kLcH5wDmrE4naKso7TUC/voUyU1O9OTKTrR6MYip6LP0ogEMQ9jPQ=="],
 
-    "@tanstack/query-core": ["@tanstack/query-core@5.104.3", "", {}, "sha512-DZY9TuJAOgU3UyHUhXb4CcTYEHNZszlwkPg4VViIwTxOKzLprPUU+rbaPZQd3srqkGOtpaDdKpW972UV/LKlcg=="],
+    "@tanstack/query-core": ["@tanstack/query-core@5.108.9", "", {}, "sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw=="],
 
     "@types/bun": ["@types/bun@1.4.3", "", { "dependencies": { "bun-types": "1.4.3" } }, "sha512-N67Pqy8JXbAY/j0tNraS3V5mubGvc6rrrNDmDCtZLlFzccbUJPDb0tvgUBC5q4m8ybkP93Jcn1QB+RYQ6PvBhw=="],
 
@@ -1411,7 +1411,7 @@
 
     "split2": ["split2@1.0.0", "", { "dependencies": { "through2": "~2.0.0" } }, "sha512-NKywug4u4pX/AZBB1FCPzZ6/7O+Xhz1qMVbzTvvKvikjO99oPN87SkK08mEY9P63/5lWjK+wgOOgApnTg5r6qg=="],
 
-    "steam-types": ["steam-types@2.2.0", "", { "dependencies": { "@tanstack/query-core": "^5.95.2", "@types/google-protobuf": "^3.15.12", "@types/history": "^4.7.11", "long": "^5.3.2", "mobx": "^6.15.0" }, "peerDependencies": { "@steambrew/client": "^5.8.5" }, "optionalPeers": ["@steambrew/client"] }, "sha512-JOixkzFHogwWn0kkoMvTE6cOY6AfssqDbUfAOBHoMvRvY7fr9PlSRzvhY7OwdaA29R9awBfPxICwYxuWQjQn6A=="],
+    "steam-types": ["steam-types@2.4.0", "", { "dependencies": { "@tanstack/query-core": "^5.104.5", "@types/google-protobuf": "^3.15.12", "@types/history": "~4.7.11", "long": "^5.3.2", "mobx": "^6.16.1" }, "peerDependencies": { "@steambrew/client": "^5.8.5" }, "optionalPeers": ["@steambrew/client"] }, "sha512-WTzblsjVri3wn1NgWiNL+nIAPl7XwMgJv3I9lLLRupMLF+i9mCUJ+Of+RP/yqIHdNVHt3DJt0IzIuL4U0Fdbeg=="],
 
     "stream-combiner2": ["stream-combiner2@1.1.1", "", { "dependencies": { "duplexer2": "~0.1.0", "readable-stream": "^2.0.2" } }, "sha512-3PnJbYgS56AeWgtKF5jtJRT6uFJe56Z0Hc5Ngg/6sI6rIt8iiMBTa9cvdyFfpMQjaVHr8dusbNeFGIIonxOvKw=="],
 
