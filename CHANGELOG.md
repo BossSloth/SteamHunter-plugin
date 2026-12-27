@@ -1,3 +1,33 @@
+# [2.2.0](https://github.com/BossSloth/SteamHunter-plugin/compare/v2.1.1...v2.2.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* Improve qualified player count inference across release groups ([3273845](https://github.com/BossSloth/SteamHunter-plugin/commit/3273845bdaeca5d0b725940d489bd28aa02aafec))
+* Refresh cached data sooner for recently updated games and standardize cache dates ([68dee4b](https://github.com/BossSloth/SteamHunter-plugin/commit/68dee4b12dcb3cc03588f8087eb6209ff60ebe25))
+* Show custom achievement view in overlay pinned mode and hide header when pinned ([ccb381d](https://github.com/BossSloth/SteamHunter-plugin/commit/ccb381dba8ddee92b3012ca711a4beba7b99039d))
+* Steam patches for steam dec 16 update ([034ea7c](https://github.com/BossSloth/SteamHunter-plugin/commit/034ea7cdab401c11dd4afab6b1ff8ede0c741c13))
+
+
+### Features
+
+* Add achievement grouping by tags ([a215d3b](https://github.com/BossSloth/SteamHunter-plugin/commit/a215d3bd996fe1226ec8a88b11b8ae392091f241)), closes [#23](https://github.com/BossSloth/SteamHunter-plugin/issues/23)
+* Add controller navigation and easy bumpers between achievement groups ([2590a3b](https://github.com/BossSloth/SteamHunter-plugin/commit/2590a3bf124776a91bef625e117cf3684ed3a847))
+* Add missable achievements count in header ([e0157ea](https://github.com/BossSloth/SteamHunter-plugin/commit/e0157ea622374f39dc5440cffaa9fef9400b8481))
+* Fetch achievement tags, player count and extra info from the API and remove scraper logic as data is now fetched from the api ([e1e9d6c](https://github.com/BossSloth/SteamHunter-plugin/commit/e1e9d6c49999f1a0ebaf0a91d22b4e44a6edbeb4))
+* Fixed the achievement page now working with the new ui and made it more reliable by using patches ([e9000e4](https://github.com/BossSloth/SteamHunter-plugin/commit/e9000e465323ae3b76516b279a80ac6e43807aa7))
+* Keep the next achievement visible when navigating with a controller in BPM ([dac08ba](https://github.com/BossSloth/SteamHunter-plugin/commit/dac08ba4b5dfa5bbba1f4a58044fff11312a0b0d))
+* Made DLC groups styled and look more like how they look in the native steam achievements ui ([1cd18df](https://github.com/BossSloth/SteamHunter-plugin/commit/1cd18df6cd23c0cb94eef448b3b30e269d452121))
+* Make custom achievements ui look more like steams by adding a tooltip, showing the rare glow and formatting the dates better ([5c7cda3](https://github.com/BossSloth/SteamHunter-plugin/commit/5c7cda3823fbb2408081ddc11ea1eeea653dda52))
+* Move completed achievement groups to the bottom and collapse them by default ([041b54c](https://github.com/BossSloth/SteamHunter-plugin/commit/041b54c29f0739e9843e909fefc09ac749fa8169)), closes [#24](https://github.com/BossSloth/SteamHunter-plugin/issues/24)
+* Persist achievement view state (like scroll and settings) per game so reopening the overlay does not reset it ([f93a96b](https://github.com/BossSloth/SteamHunter-plugin/commit/f93a96be1667b47903d74970fb496ae6901f67ba))
+* Update preview images ([218ea17](https://github.com/BossSloth/SteamHunter-plugin/commit/218ea177e4390c8870300a71696ed0216b5f2b4d))
+
+
+### Performance Improvements
+
+* Improved performance on games with lot's of achievements in the 1000s ([1257519](https://github.com/BossSloth/SteamHunter-plugin/commit/1257519626e7c32969a8fecc3e62d0a24e8b24af))
+
 ## [2.1.1](https://github.com/BossSloth/SteamHunter-plugin/compare/v2.1.0...v2.1.1) (2026-10-16)
 
 
