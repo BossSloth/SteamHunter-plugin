@@ -94,6 +94,7 @@ export interface GlobalPreferences {
   cacheDurationDays: number;
   hideHidden: boolean;
   includeMultiplayerGroup: boolean;
+  moveCompletedGroupsToBottom: boolean;
   showCompletionStats: boolean;
   showGuides: boolean;
   /** Temporary setting until hltb data get's moved */

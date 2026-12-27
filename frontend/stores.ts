@@ -28,6 +28,7 @@ const defaultsGlobalPreferences: GlobalPreferences = {
   ...rowPreferenceDefaults,
   cacheDurationDays: 30,
   includeMultiplayerGroup: false,
+  moveCompletedGroupsToBottom: false,
   showCompletionStats: true,
   showHltb: false,
   showHltbPlayerCount: false,

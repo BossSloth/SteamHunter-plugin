@@ -158,6 +158,11 @@ const achievementPreferences: { key: keyof GlobalPreferences; label: string; des
     description: 'Separate eligible base-game multiplayer achievements when grouping by DLC & update.',
   },
   {
+    key: 'moveCompletedGroupsToBottom',
+    label: 'Move completed groups to the bottom',
+    description: 'Put groups with all achievements unlocked last and collapse them by default.',
+  },
+  {
     key: 'hideHidden',
     label: 'Hide hidden achievements',
     description:

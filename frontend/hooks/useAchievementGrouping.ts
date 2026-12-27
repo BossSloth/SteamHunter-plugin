@@ -2,13 +2,14 @@ import { useCallback, useDeferredValue, useMemo } from 'react';
 import { standardViewSettings } from '../achievementViewState';
 import { AchievementGroupSummary, getAchievementGroupSummary } from '../components/achievementGroupSummary';
 import { AchievementData, AchievementGroupData, GroupBy, SortBy, ViewSettings } from '../components/types';
-import { useAchievementView } from '../stores';
+import { useAchievementStore, useAchievementView } from '../stores';
 import { getAchievementTagGroups } from '../utils/achievementTagGroups';
 import { AchievementDataHook } from './useAchievementData';
 
 interface ProcessedGroup {
   readonly group: AchievementGroupData;
   readonly groupAchievements: AchievementData[];
+  readonly isCompleted: boolean;
   readonly key: string;
   readonly navigationKey: string;
   readonly summary: AchievementGroupSummary;
@@ -99,6 +100,7 @@ function useProcessedGroups(
   data: AchievementDataHook,
   viewSettings: ViewSettings,
   searchQuery: string,
+  moveCompletedGroupsToBottom: boolean,
 ): ProcessedGroup[] {
   const { groupBy, sortBy, reverse, showUnlocked } = viewSettings;
   const gameName = data.gameInfo.name;
@@ -108,27 +110,36 @@ function useProcessedGroups(
     const byApiName = new Map(data.achievements.map((achievement) => [achievement.apiName, achievement]));
     const occurrences = new Map<string, number>();
 
-    return getGroupedAchievements(data.achievements, data.groups, groupBy).map((group, index) => {
+    const groups = getGroupedAchievements(data.achievements, data.groups, groupBy).map((group, index) => {
       const achievements = group.achievementApiNames.map((name) => byApiName.get(name)).filter((a) => a !== undefined);
       // Inserting the Multiplayer group should not move another group's expansion state.
       const identity = JSON.stringify(group.tagId === undefined ? [group.dlcAppId, group.name] : ['tag', group.tagId]);
       const occurrence = occurrences.get(identity) ?? 0;
       occurrences.set(identity, occurrence + 1);
       const key = groupBy === GroupBy.Unlocked ? `unlocked:${index}` : `source:${identity}:${occurrence}`;
+      // Search and visibility filters must not change whether the group is complete.
+      const isCompleted =
+        achievements.length > 0
+        && achievements.length === group.achievementApiNames.length
+        && achievements.every((achievement) => achievement.unlocked);
 
       return {
         group,
+        isCompleted,
         key,
         navigationKey: `${groupBy}:${key}`,
         achievements: sortAchievements(achievements, sortBy, reverse),
       };
     });
-  }, [data.achievements, data.groups, groupBy, sortBy, reverse]);
+    if (moveCompletedGroupsToBottom) groups.sort((a, b) => Number(a.isCompleted) - Number(b.isCompleted));
+
+    return groups;
+  }, [data.achievements, data.groups, groupBy, sortBy, reverse, moveCompletedGroupsToBottom]);
 
   return useMemo(() => {
     const query = deferredQuery.toLowerCase();
 
-    return sortedGroups.map(({ group, key, navigationKey, achievements }) => {
+    return sortedGroups.map(({ group, isCompleted, key, navigationKey, achievements }) => {
       const matchesGroup = (group.name ?? '').toLowerCase().includes(query);
       const groupAchievements =
         matchesGroup && showUnlocked
@@ -146,6 +157,7 @@ function useProcessedGroups(
       return {
         group,
         groupAchievements,
+        isCompleted,
         key,
         navigationKey,
         summary: getAchievementGroupSummary(group, groupAchievements, gameName, group.name, achievements),
@@ -157,18 +169,21 @@ function useProcessedGroups(
 
 export function useAchievementGrouping(data: AchievementDataHook): AchievementGrouping {
   const view = useAchievementView((state) => state);
+  const moveCompletedGroupsToBottom = useAchievementStore((state) => state.moveCompletedGroupsToBottom);
   const { expansionOverrides, searchQuery, setExpansionOverrides } = view;
   const hasTags = data.achievements.some(({ tags }) => tags !== undefined && tags.length > 0);
   const groupBy = view.groupBy === GroupBy.Tags && !hasTags ? standardViewSettings.groupBy : view.groupBy;
-  const processedGroups = useProcessedGroups(data, { ...view, groupBy }, searchQuery);
+  const processedGroups = useProcessedGroups(data, { ...view, groupBy }, searchQuery, moveCompletedGroupsToBottom);
   const navigationKeys = useMemo(() => processedGroups.map((group) => group.navigationKey), [processedGroups]);
   const groups = useMemo(
     (): DisplayedGroup[] =>
       processedGroups.map((group) => ({
         ...group,
-        isExpanded: expansionOverrides.get(group.navigationKey) ?? group.group.isUnownedDlc !== true,
+        isExpanded:
+          expansionOverrides.get(group.navigationKey)
+          ?? (group.group.isUnownedDlc !== true && !(moveCompletedGroupsToBottom && group.isCompleted)),
       })),
-    [processedGroups, expansionOverrides],
+    [processedGroups, expansionOverrides, moveCompletedGroupsToBottom],
   );
   const allGroupsExpanded = groups.every((group) => group.isExpanded);
 
