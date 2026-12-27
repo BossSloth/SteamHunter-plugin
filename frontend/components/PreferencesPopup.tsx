@@ -4,7 +4,7 @@ import React, { JSX, useState } from 'react';
 import { ControllerFocusable } from 'SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementGroup } from './AchievementGroup';
-import { AchievementData, AchievementGroupData, AchievementSettings, Obtainability } from './types';
+import { AchievementData, AchievementGroupData, GlobalPreferences, Obtainability } from './types';
 
 interface PreferencesPopupProps {
   onClose(): void;
@@ -125,7 +125,7 @@ function getRandomImage(images: readonly string[]): string {
   return images[Math.floor(Math.random() * images.length)] ?? '';
 }
 
-const achievementPreferences: { key: keyof AchievementSettings; label: string; description: string }[] = [
+const achievementPreferences: { key: keyof GlobalPreferences; label: string; description: string }[] = [
   { key: 'showPoints', label: 'Show points', description: 'Display the point value for each achievement and group.' },
   {
     key: 'showTags',

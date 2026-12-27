@@ -4,7 +4,7 @@ import { numberFormatter, percentageFormatter } from 'shared';
 import { AchievementGroupTarget } from '../hooks/useAchievementGroupNavigation';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, ControllerNavHandle, SteamAchievementProgressBar, SteamLink } from '../SteamComponents';
-import { useAchievementDisplaySettings, useAchievementStore } from '../stores';
+import { useAchievementDisplaySettings, useAchievementView } from '../stores';
 import { AchievementItem } from './AchievementItem';
 import { AchievementIcon, PointsIcon, UsersIcon } from './Icons';
 import { AchievementGroupSummary, getAchievementGroupSummary } from './achievementGroupSummary';
@@ -52,7 +52,7 @@ export const AchievementGroup = React.memo(
     summary,
   }: AchievementGroupProps): JSX.Element => {
     const display = useAchievementDisplaySettings();
-    const showUnlocked = useAchievementStore((settings) => settings.showUnlocked);
+    const showUnlocked = useAchievementView((settings) => settings.showUnlocked);
     const { bannerUrl, dlcAppId } = groupInfo;
     const navRef = useRef<ControllerNavHandle>(null);
     const skipFocusScrollRef = useRef(false);

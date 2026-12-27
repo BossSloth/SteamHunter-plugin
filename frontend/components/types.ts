@@ -107,13 +107,10 @@ export interface GlobalPreferences {
 
 export interface ViewSettings {
   groupBy: GroupBy;
-  preferencesOpen: boolean;
   reverse: boolean;
   showUnlocked: boolean;
   sortBy: SortBy;
 }
-
-export type AchievementSettings = GlobalPreferences & ViewSettings;
 
 export interface RequestAchievementGroupsResponse {
   groups: AchievementGroupData[];

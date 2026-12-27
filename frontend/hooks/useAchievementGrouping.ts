@@ -1,6 +1,7 @@
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo } from 'react';
 import { AchievementGroupSummary, getAchievementGroupSummary } from '../components/achievementGroupSummary';
 import { AchievementData, AchievementGroupData, GroupBy, SortBy, ViewSettings } from '../components/types';
+import { useAchievementView } from '../stores';
 import { AchievementDataHook } from './useAchievementData';
 
 interface ProcessedGroup {
@@ -148,13 +149,10 @@ function useProcessedGroups(
   }, [sortedGroups, showUnlocked, deferredQuery, gameName]);
 }
 
-export function useAchievementGrouping(
-  data: AchievementDataHook,
-  viewSettings: ViewSettings,
-  searchQuery: string,
-): AchievementGrouping {
-  const processedGroups = useProcessedGroups(data, viewSettings, searchQuery);
-  const [expansionOverrides, setExpansionOverrides] = useState(() => new Map<string, boolean>());
+export function useAchievementGrouping(data: AchievementDataHook): AchievementGrouping {
+  const view = useAchievementView((state) => state);
+  const { expansionOverrides, searchQuery, setExpansionOverrides } = view;
+  const processedGroups = useProcessedGroups(data, view, searchQuery);
   const navigationKeys = useMemo(() => processedGroups.map((group) => group.navigationKey), [processedGroups]);
   const groups = useMemo(
     (): DisplayedGroup[] =>
@@ -168,7 +166,7 @@ export function useAchievementGrouping(
 
   const setGroupExpanded = useCallback((key: string, expanded: boolean): void => {
     setExpansionOverrides((prev) => new Map(prev).set(key, expanded));
-  }, []);
+  }, [setExpansionOverrides]);
 
   function toggleAllGroups(): void {
     setExpansionOverrides((prev) => {

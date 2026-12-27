@@ -1,15 +1,15 @@
 import { GamepadButton } from '@steambrew/client';
 import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import {
+  AchievementScrollPosition,
+  connectAchievementScrollRestoration,
+  findScrollport,
+  Scrollport,
+} from '../utils/achievementScroll';
 
 export interface AchievementGroupTarget {
   takeFocus(button: GamepadButton): void;
   readonly element: HTMLElement;
-}
-
-interface Scrollport {
-  readonly element: Element;
-  readonly scrollEvents: Document | Element;
-  readonly view: Window & typeof globalThis;
 }
 
 interface Destination {
@@ -20,25 +20,6 @@ interface Destination {
 const positionTolerance = 1;
 const jumpTimeout = 1500;
 const groupJumpOffsetPx = 40;
-
-function findScrollport(panel: HTMLElement): Scrollport | undefined {
-  const document = panel.ownerDocument;
-  const view = document.defaultView;
-  if (view === null) return undefined;
-
-  for (let element = panel.parentElement; element !== null; element = element.parentElement) {
-    if (element === document.scrollingElement) break;
-    if (['auto', 'scroll', 'overlay'].includes(view.getComputedStyle(element).overflowY)) {
-      return { element, scrollEvents: element, view };
-    }
-  }
-
-  const element = document.scrollingElement;
-  if (element === null || element.scrollHeight <= element.clientHeight) return undefined;
-  if (['hidden', 'clip'].includes(view.getComputedStyle(element).overflowY)) return undefined;
-
-  return { element, scrollEvents: document, view };
-}
 
 function getAlignmentInset({ element, view }: Scrollport): number {
   const padding = view.getComputedStyle(element).scrollPaddingTop;
@@ -274,12 +255,22 @@ function connectNavigation(
   };
 }
 
-export function useAchievementGroupNavigation(keys: readonly string[], paused: boolean): AchievementGroupNavigation {
+export function useAchievementGroupNavigation(
+  keys: readonly string[],
+  paused: boolean,
+  scrollPosition: AchievementScrollPosition,
+): AchievementGroupNavigation {
   const panelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const targetsRef = useRef(new Map<string, AchievementGroupTarget>());
   const connectionRef = useRef<ScrollNavigation>(null);
   const [currentKey, setCurrentKey] = useState<string>();
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+
+    return panel === null ? undefined : connectAchievementScrollRestoration(panel, scrollPosition);
+  }, [scrollPosition]);
 
   useLayoutEffect(() => {
     if (paused || keys.length < 2) return undefined;

@@ -1,8 +1,9 @@
 import { Spinner } from '@steambrew/client';
-import React, { JSX, useEffect, useLayoutEffect, useState } from 'react';
+import React, { JSX, useEffect, useState } from 'react';
+import { getAchievementView } from '../achievementViewState';
 import { useAchievementData } from '../hooks/useAchievementData';
 import { useFriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
-import { useAchievementStore } from '../stores';
+import { AchievementViewContext, useAchievementStore } from '../stores';
 import { AchievementContent } from './AchievementContent';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ErrorDisplay } from './ErrorDisplay';
@@ -22,15 +23,10 @@ export function AchievementPage({ appId, compareTo }: AchievementPageProps): JSX
 }
 
 function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX.Element {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [view] = useState(() => getAchievementView(appId, useAchievementStore.getState().savedDefaults));
   const data = useAchievementData(appId);
   const comparison = useFriendAchievementComparison(appId, compareTo);
   const { silentReload } = data;
-  const resetToDefault = useAchievementStore((s) => s.resetToDefault);
-
-  useLayoutEffect(() => {
-    resetToDefault();
-  }, [appId, resetToDefault]);
 
   useEffect(() => {
     const achievementSubscriber = SteamClient.GameSessions.RegisterForAchievementNotification(() => {
@@ -51,16 +47,10 @@ function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX
       {data.loading ? (
         <Spinner className="steam-hunters-spinner" />
       ) : (
-        <>
+        <AchievementViewContext value={view}>
           <Styles />
-          <AchievementContent
-            data={data}
-            onSearchChange={setSearchQuery}
-            appId={appId}
-            comparison={comparison}
-            searchQuery={searchQuery}
-          />
-        </>
+          <AchievementContent data={data} appId={appId} comparison={comparison} />
+        </AchievementViewContext>
       )}
     </div>
   );

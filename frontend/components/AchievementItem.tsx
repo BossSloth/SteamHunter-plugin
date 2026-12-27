@@ -2,7 +2,7 @@ import React, { JSX, useEffect, useRef } from 'react';
 import { dateFormatter, numberFormatter, percentageFormatter } from 'shared';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementIcon, SteamIconCss } from '../SteamComponents';
-import { AchievementDisplaySettings, useAchievementStore } from '../stores';
+import { AchievementDisplaySettings, useAchievementView } from '../stores';
 import { GuideIcon, PointsIcon, UsersIcon } from './Icons';
 import { Tooltip, TooltipRef } from './Tooltip';
 import { AchievementData, Obtainability, ObtainabilityNames, SortBy } from './types';
@@ -195,7 +195,7 @@ function AchievementHoverIcon({
 export const AchievementItem = React.memo(({ achievement, display: settings }: AchievementItemProps): JSX.Element => {
   const [revealed, setRevealed] = React.useState(false);
   const percentageTooltipRef = useRef<TooltipRef>(null);
-  const showSteamPercentage = useAchievementStore((state) => state.sortBy === SortBy.Steam);
+  const showSteamPercentage = useAchievementView((state) => state.sortBy === SortBy.Steam);
 
   const rarityClass = getRarityClass(achievement.localPercentage);
   const usedPercentage = showSteamPercentage ? achievement.steamPercentage : achievement.localPercentage;

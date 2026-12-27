@@ -2,7 +2,8 @@ import { Button, Dropdown, Focusable, SingleDropdownOption, TextField, Toggle } 
 import React, { JSX, useMemo } from 'react';
 import { FaGear } from 'react-icons/fa6';
 import { dateFormatter, numberFormatter, SteamLocale } from 'shared';
-import { useAchievementStore } from '../stores';
+import { standardViewSettings } from '../achievementViewState';
+import { useAchievementStore, useAchievementView } from '../stores';
 import { clearAppCache, getCacheDate } from '../utils/cache';
 import { ErrorDisplay } from './ErrorDisplay';
 import { Tooltip } from './Tooltip';
@@ -12,12 +13,10 @@ interface HeaderProps {
   onCacheCleared(): void;
   onExpandAllClick(): void;
   onPreferencesClick(): void;
-  onSearchChange(query: string): void;
   readonly achievements: readonly AchievementData[];
   readonly allGroupsExpanded: boolean;
   readonly appId: string;
   readonly gameInfo: SteamGameInfo;
-  readonly searchQuery: string;
 }
 
 // eslint-disable-next-line max-lines-per-function
@@ -27,21 +26,21 @@ export function Header({
   allGroupsExpanded,
   onCacheCleared,
   onPreferencesClick,
-  onSearchChange,
   appId,
   gameInfo,
-  searchQuery,
 }: HeaderProps): JSX.Element {
-  const viewSettings = useAchievementStore();
-  const hasCustomDefaults = useAchievementStore((s) => s.hasCustomDefaults());
+  const viewSettings = useAchievementView((state) => state);
+  const settings = useAchievementStore();
+  const hasCustomDefaults = settings.savedDefaults !== null;
 
   function handleDefaultSettings(): void {
-    viewSettings.saveAsDefault();
+    settings.saveAsDefault(viewSettings);
   }
 
   function handleResetDefaults(): void {
-    viewSettings.clearDefaults();
-    onSearchChange('');
+    settings.clearDefaults();
+    viewSettings.setViewSettings(standardViewSettings);
+    viewSettings.setSearchQuery('');
   }
 
   return (
@@ -54,9 +53,9 @@ export function Header({
       <Focusable className="header-top-row">
         <div className="search-container">
           <TextField
-            value={searchQuery}
+            value={viewSettings.searchQuery}
             onChange={(e) => {
-              onSearchChange(e.target.value);
+              viewSettings.setSearchQuery(e.target.value);
             }}
             // @ts-expect-error placeholder does exist
             placeholder="Search achievements..."
@@ -162,12 +161,12 @@ export function Header({
           </div>
         </Focusable>
       </Focusable>
-      {viewSettings.showCompletionStats && (
+      {settings.showCompletionStats && (
         <CompletionStats
           achievements={achievements}
           gameInfo={gameInfo}
-          hideHidden={viewSettings.hideHidden}
-          showPoints={viewSettings.showPoints}
+          hideHidden={settings.hideHidden}
+          showPoints={settings.showPoints}
         />
       )}
     </Focusable>

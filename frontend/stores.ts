@@ -1,15 +1,14 @@
-import { create } from 'zustand';
+import { createContext, use } from 'react';
+import { create, useStore } from 'zustand';
 import { createJSONStorage, persist, PersistOptions } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
-import { AchievementSettings, GlobalPreferences, GroupBy, SortBy, ViewSettings } from './components/types';
+import { AchievementView, AchievementViewState } from './achievementViewState';
+import { GlobalPreferences, ViewSettings } from './components/types';
 
-interface AchievementState extends AchievementSettings {
+interface AchievementState extends GlobalPreferences {
   clearDefaults(): void;
-  hasCustomDefaults(): boolean;
-  resetToDefault(): void;
-  saveAsDefault(): void;
+  saveAsDefault(settings: ViewSettings): void;
   setPreferences(preferences: Partial<GlobalPreferences>): void;
-  setViewSettings(settings: Partial<ViewSettings>): void;
 
   // Internal persistent state for defaults
   savedDefaults: ViewSettings | null;
@@ -32,14 +31,6 @@ const defaultsGlobalPreferences: GlobalPreferences = {
   showCompletionStats: true,
   showHltb: false,
   showHltbPlayerCount: false,
-};
-
-const standardDefaults: ViewSettings = {
-  groupBy: GroupBy.DLCAndUpdate,
-  reverse: false,
-  showUnlocked: true,
-  sortBy: SortBy.SteamHunters,
-  preferencesOpen: false,
 };
 
 const persistOptions: PersistOptions<AchievementState> = {
@@ -69,21 +60,13 @@ const persistOptions: PersistOptions<AchievementState> = {
 
     return persisted as AchievementState;
   },
-  onRehydrateStorage: () => (state) => {
-    // Always reset to defaults on load to ensure ViewSettings aren't accidentally persisted
-    // or left in an inconsistent state.
-    state?.resetToDefault();
-  },
 };
 
 export const useAchievementStore = create<AchievementState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       // Global Preferences
       ...defaultsGlobalPreferences,
-
-      // Active View Settings
-      ...standardDefaults,
 
       // Internal persistent state for defaults
       savedDefaults: null,
@@ -92,40 +75,29 @@ export const useAchievementStore = create<AchievementState>()(
         set((state) => ({ ...state, ...preferences }));
       },
 
-      setViewSettings: (settings: Partial<ViewSettings>): void => {
-        set((state) => ({ ...state, ...settings }));
-      },
-
-      saveAsDefault: (): void => {
-        const state = get();
+      saveAsDefault: ({ groupBy, reverse, showUnlocked, sortBy }): void => {
         set({
-          savedDefaults: {
-            // View Settings Only (exclude Global Preferences)
-            groupBy: state.groupBy,
-            reverse: state.reverse,
-            showUnlocked: state.showUnlocked,
-            sortBy: state.sortBy,
-          },
-        } as Partial<AchievementState>);
-      },
-
-      resetToDefault: (): void => {
-        const { savedDefaults } = get();
-        // Always merge with standardDefaults to ensure all keys are present
-        set({ ...standardDefaults, ...(savedDefaults ?? {}) } as Partial<AchievementState>);
+          savedDefaults: { groupBy, reverse, showUnlocked, sortBy },
+        });
       },
 
       clearDefaults: (): void => {
-        set({ savedDefaults: null } as Partial<AchievementState>);
-        // After clearing, we should reset active settings to standard defaults
-        get().resetToDefault();
+        set({ savedDefaults: null });
       },
-
-      hasCustomDefaults: (): boolean => get().savedDefaults !== null,
     }),
     persistOptions,
   ),
 );
+
+export const AchievementViewContext = createContext<AchievementView | null>(null);
+AchievementViewContext.displayName = 'AchievementViewContext';
+
+export function useAchievementView<T>(selector: (state: AchievementViewState) => T): T {
+  const view = use(AchievementViewContext);
+  if (view === null) throw new Error('Achievement view is unavailable');
+
+  return useStore(view, selector);
+}
 
 export type AchievementDisplaySettings = typeof rowPreferenceDefaults;
 const rowPreferenceKeys = Object.keys(rowPreferenceDefaults) as (keyof AchievementDisplaySettings)[];
