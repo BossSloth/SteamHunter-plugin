@@ -12,17 +12,18 @@ import { Styles } from './Styles';
 interface AchievementPageProps {
   readonly appId: string;
   readonly compareTo: readonly string[];
+  readonly isOverlayPinned: boolean;
 }
 
-export function AchievementPage({ appId, compareTo }: AchievementPageProps): JSX.Element {
+export function AchievementPage(props: AchievementPageProps): JSX.Element {
   return (
     <ErrorBoundary>
-      <AchievementPageContent key={appId} appId={appId} compareTo={compareTo} />
+      <AchievementPageContent key={props.appId} {...props} />
     </ErrorBoundary>
   );
 }
 
-function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX.Element {
+function AchievementPageContent({ appId, compareTo, isOverlayPinned }: AchievementPageProps): JSX.Element {
   const [view] = useState(() => getAchievementView(appId, useAchievementStore.getState().savedDefaults));
   const data = useAchievementData(appId);
   const comparison = useFriendAchievementComparison(appId, compareTo);
@@ -49,7 +50,7 @@ function AchievementPageContent({ appId, compareTo }: AchievementPageProps): JSX
       ) : (
         <AchievementViewContext value={view}>
           <Styles />
-          <AchievementContent data={data} appId={appId} comparison={comparison} />
+          <AchievementContent data={data} appId={appId} comparison={comparison} isOverlayPinned={isOverlayPinned} />
         </AchievementViewContext>
       )}
     </div>

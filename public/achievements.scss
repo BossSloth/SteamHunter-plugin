@@ -40,13 +40,6 @@ $dlc-header-color: #54346b;
   }
 }
 
-// Hide header when pinned in game overlay
-.__PinnedView__ {
-  .achievements-header {
-    visibility: hidden;
-  }
-}
-
 *:has(> .steam-hunters-achievements-page) {
   scrollbar-gutter: stable;
 }

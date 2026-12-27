@@ -15,16 +15,17 @@ interface AchievementContentProps {
   readonly appId: string;
   readonly comparison?: FriendAchievementComparison;
   readonly data: AchievementDataHook;
+  readonly isOverlayPinned: boolean;
 }
 
-export function AchievementContent({ data, appId, comparison }: AchievementContentProps): JSX.Element {
+export function AchievementContent({ data, appId, comparison, isOverlayPinned }: AchievementContentProps): JSX.Element {
   const showUnlocked = useAchievementView((state) => state.showUnlocked);
   const scrollPosition = useAchievementView((state) => state.scrollPosition);
   const showPoints = useAchievementStore((state) => state.showPoints);
   const [showPreferences, setShowPreferences] = useState(false);
   const { allGroupsExpanded, groups, navigationKeys, setGroupExpanded, toggleAllGroups } = useAchievementGrouping(data);
   const previewGroup = groups[0];
-  const preferencesOpen = showPreferences && previewGroup !== undefined;
+  const preferencesOpen = !isOverlayPinned && showPreferences && previewGroup !== undefined;
   const navigation = useAchievementGroupNavigation(navigationKeys, preferencesOpen, scrollPosition);
   const bumpers = useAchievementGroupBumpers(navigation, navigationKeys, preferencesOpen);
 
@@ -47,17 +48,19 @@ export function AchievementContent({ data, appId, comparison }: AchievementConte
             />
           )}
           <div className="achievement-group-main">
-            <Header
-              achievements={data.achievements}
-              onExpandAllClick={toggleAllGroups}
-              allGroupsExpanded={allGroupsExpanded}
-              onCacheCleared={data.reload}
-              onPreferencesClick={() => {
-                setShowPreferences(true);
-              }}
-              appId={appId}
-              gameInfo={data.gameInfo}
-            />
+            {!isOverlayPinned && (
+              <Header
+                achievements={data.achievements}
+                onExpandAllClick={toggleAllGroups}
+                allGroupsExpanded={allGroupsExpanded}
+                onCacheCleared={data.reload}
+                onPreferencesClick={() => {
+                  setShowPreferences(true);
+                }}
+                appId={appId}
+                gameInfo={data.gameInfo}
+              />
+            )}
             <AchievementGroupList
               comparison={comparison}
               gameInfo={data.gameInfo}

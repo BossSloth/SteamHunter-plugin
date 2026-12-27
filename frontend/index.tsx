@@ -26,6 +26,7 @@ export { patchAchievementSchema, patchUserAchievements } from './patches';
 interface SteamHunterAchievementViewProps {
   readonly appid: number;
   readonly compareTo: readonly string[];
+  readonly isOverlayPinned: boolean;
   readonly nativeContent: ReactNode;
 }
 
@@ -33,33 +34,38 @@ interface SteamHunterAchievementViewProps {
 export function SteamHunterAchievementView({
   appid,
   compareTo,
+  isOverlayPinned,
   nativeContent,
 }: SteamHunterAchievementViewProps): ReactNode {
   const [showSteam, setShowSteam] = useState(false);
 
   return (
     <>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          marginLeft: 'auto',
-          height: '0',
-          position: 'relative',
-          top: '0px',
-          transition: 'top 0.3s ease',
-        }}
-      >
-        <Toggle
-          value={showSteam}
-          onChange={(value: boolean) => {
-            setShowSteam(value);
+      {!isOverlayPinned && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginLeft: 'auto',
+            height: '0',
+            position: 'relative',
+            top: '0px',
+            transition: 'top 0.3s ease',
           }}
-        />
-        Show Steam view
-      </div>
-      {showSteam ? nativeContent : <AchievementPage appId={String(appid)} compareTo={compareTo} />}
+        >
+          <Toggle
+            value={showSteam}
+            onChange={(value: boolean) => {
+              setShowSteam(value);
+            }}
+          />
+          Show Steam view
+        </div>
+      )}
+      {showSteam ? nativeContent : (
+        <AchievementPage appId={String(appid)} compareTo={compareTo} isOverlayPinned={isOverlayPinned} />
+      )}
     </>
   );
 }

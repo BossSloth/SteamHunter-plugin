@@ -144,7 +144,7 @@ local function get_patches()
         ),
         chunk_patch(
             body,
-            [=[((View,nativeContent)=>\5.isPanel&&!\5.isOverlayPinned&&\5.viewersteamid&&\5.targetsteamid===\5.viewersteamid&&View?(0,\2.jsx)(View,{appid:\5.appid,compareTo:\3,nativeContent},\5.appid):nativeContent)(#{{self}}?.SteamHunterAchievementView,\1)\4]=]
+            [=[((View,nativeContent)=>\5.isPanel&&\5.viewersteamid&&\5.targetsteamid===\5.viewersteamid&&View?(0,\2.jsx)(View,{appid:\5.appid,compareTo:\3,isOverlayPinned:\5.isOverlayPinned,nativeContent},\5.appid):nativeContent)(window.PLUGIN_LIST&&#{{self}}?.SteamHunterAchievementView,\1)\4]=]
         ),
         -- Give findModuleExport stable names without changing the native components.
         chunk_patch(
