@@ -34,8 +34,11 @@ This plugin brings the achievement groups and many other features of the [SteamH
 
 ## Usage
 
-Once installed, navigate to any game in your library and click **"View my achievements"**. You will see a new **ACHIEVEMENT GROUPS** tab next to the default Steam tabs.
-![Main interface](images/main-view.png)
+With the plugin enabled, open a game's achievements from your Steam Library. The new **Achievement Groups** view opens by default.
+
+You can switch **Show Steam view** above the achievement list to switch to Steam's built-in view. Turn it off to return to Achievement Groups.
+
+![Achievement Groups view](images/main-view.png)
 
 ## Contributing
 
