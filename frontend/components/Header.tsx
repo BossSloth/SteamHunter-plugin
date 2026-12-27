@@ -17,6 +17,8 @@ interface HeaderProps {
   readonly allGroupsExpanded: boolean;
   readonly appId: string;
   readonly gameInfo: SteamGameInfo;
+  readonly groupBy: GroupBy;
+  readonly hasTags: boolean;
 }
 
 // eslint-disable-next-line max-lines-per-function
@@ -28,13 +30,15 @@ export function Header({
   onPreferencesClick,
   appId,
   gameInfo,
+  groupBy,
+  hasTags,
 }: HeaderProps): JSX.Element {
   const viewSettings = useAchievementView((state) => state);
   const settings = useAchievementStore();
   const hasCustomDefaults = settings.savedDefaults !== null;
 
   function handleDefaultSettings(): void {
-    settings.saveAsDefault(viewSettings);
+    settings.saveAsDefault({ ...viewSettings, groupBy });
   }
 
   function handleResetDefaults(): void {
@@ -106,8 +110,10 @@ export function Header({
             <span>{numberFormatter.format(achievements.length)} achievements grouped by</span>
             <div className="dropdown-container" style={{ minWidth: '125px' }}>
               <Dropdown
-                rgOptions={Object.values(GroupBy).map((group) => ({ label: group, data: group }))}
-                selectedOption={viewSettings.groupBy}
+                rgOptions={Object.values(GroupBy)
+                  .filter((group) => hasTags || group !== GroupBy.Tags)
+                  .map((group) => ({ label: group, data: group }))}
+                selectedOption={groupBy}
                 onChange={(value: SingleDropdownOption) => {
                   viewSettings.setViewSettings({ groupBy: value.data as GroupBy });
                 }}

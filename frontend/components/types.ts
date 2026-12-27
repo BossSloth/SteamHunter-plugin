@@ -56,6 +56,7 @@ export interface AchievementGroupData {
   isUnownedDlc?: boolean;
   name?: string;
   releaseDate?: Date;
+  tagId?: number;
 }
 
 // https://steamhunters.com/api/Help/Api/GET-apps-appId
@@ -86,6 +87,7 @@ export enum GroupBy {
   Nothing = 'Nothing',
   Unlocked = 'Unlocked',
   DLC = 'DLC',
+  Tags = 'Tags',
 }
 
 export interface GlobalPreferences {

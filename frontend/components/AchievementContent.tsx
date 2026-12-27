@@ -23,7 +23,8 @@ export function AchievementContent({ data, appId, comparison, isOverlayPinned }:
   const scrollPosition = useAchievementView((state) => state.scrollPosition);
   const showPoints = useAchievementStore((state) => state.showPoints);
   const [showPreferences, setShowPreferences] = useState(false);
-  const { allGroupsExpanded, groups, navigationKeys, setGroupExpanded, toggleAllGroups } = useAchievementGrouping(data);
+  const { allGroupsExpanded, groupBy, groups, hasTags, navigationKeys, setGroupExpanded, toggleAllGroups } =
+    useAchievementGrouping(data);
   const previewGroup = groups[0];
   const preferencesOpen = !isOverlayPinned && showPreferences && previewGroup !== undefined;
   const navigation = useAchievementGroupNavigation(navigationKeys, preferencesOpen, scrollPosition);
@@ -59,6 +60,8 @@ export function AchievementContent({ data, appId, comparison, isOverlayPinned }:
                 }}
                 appId={appId}
                 gameInfo={data.gameInfo}
+                groupBy={groupBy}
+                hasTags={hasTags}
               />
             )}
             <AchievementGroupList

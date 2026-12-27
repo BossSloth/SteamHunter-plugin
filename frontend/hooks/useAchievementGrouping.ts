@@ -1,7 +1,9 @@
 import { useCallback, useDeferredValue, useMemo } from 'react';
+import { standardViewSettings } from '../achievementViewState';
 import { AchievementGroupSummary, getAchievementGroupSummary } from '../components/achievementGroupSummary';
 import { AchievementData, AchievementGroupData, GroupBy, SortBy, ViewSettings } from '../components/types';
 import { useAchievementView } from '../stores';
+import { getAchievementTagGroups } from '../utils/achievementTagGroups';
 import { AchievementDataHook } from './useAchievementData';
 
 interface ProcessedGroup {
@@ -21,7 +23,9 @@ interface AchievementGrouping {
   setGroupExpanded(key: string, expanded: boolean): void;
   toggleAllGroups(): void;
   readonly allGroupsExpanded: boolean;
+  readonly groupBy: GroupBy;
   readonly groups: readonly DisplayedGroup[];
+  readonly hasTags: boolean;
   readonly navigationKeys: readonly string[];
 }
 
@@ -58,6 +62,8 @@ function getGroupedAchievements(
       return groups;
     case GroupBy.Nothing:
       return [{ ...baseHeader, achievementApiNames: achievements.map((a) => a.apiName) }];
+    case GroupBy.Tags:
+      return getAchievementTagGroups(achievements).map((group) => ({ bannerUrl: baseHeader.bannerUrl, ...group }));
     case GroupBy.Unlocked:
       return [
         {
@@ -105,7 +111,7 @@ function useProcessedGroups(
     return getGroupedAchievements(data.achievements, data.groups, groupBy).map((group, index) => {
       const achievements = group.achievementApiNames.map((name) => byApiName.get(name)).filter((a) => a !== undefined);
       // Inserting the Multiplayer group should not move another group's expansion state.
-      const identity = JSON.stringify([group.dlcAppId, group.name]);
+      const identity = JSON.stringify(group.tagId === undefined ? [group.dlcAppId, group.name] : ['tag', group.tagId]);
       const occurrence = occurrences.get(identity) ?? 0;
       occurrences.set(identity, occurrence + 1);
       const key = groupBy === GroupBy.Unlocked ? `unlocked:${index}` : `source:${identity}:${occurrence}`;
@@ -152,7 +158,9 @@ function useProcessedGroups(
 export function useAchievementGrouping(data: AchievementDataHook): AchievementGrouping {
   const view = useAchievementView((state) => state);
   const { expansionOverrides, searchQuery, setExpansionOverrides } = view;
-  const processedGroups = useProcessedGroups(data, view, searchQuery);
+  const hasTags = data.achievements.some(({ tags }) => tags !== undefined && tags.length > 0);
+  const groupBy = view.groupBy === GroupBy.Tags && !hasTags ? standardViewSettings.groupBy : view.groupBy;
+  const processedGroups = useProcessedGroups(data, { ...view, groupBy }, searchQuery);
   const navigationKeys = useMemo(() => processedGroups.map((group) => group.navigationKey), [processedGroups]);
   const groups = useMemo(
     (): DisplayedGroup[] =>
@@ -179,5 +187,5 @@ export function useAchievementGrouping(data: AchievementDataHook): AchievementGr
     });
   }
 
-  return { allGroupsExpanded, groups, navigationKeys, setGroupExpanded, toggleAllGroups };
+  return { allGroupsExpanded, groupBy, groups, hasTags, navigationKeys, setGroupExpanded, toggleAllGroups };
 }
