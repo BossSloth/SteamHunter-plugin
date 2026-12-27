@@ -31,7 +31,7 @@ export interface ControllerNavHandle {
 }
 
 interface ControllerFocusableProps extends PropsWithChildren, React.HTMLAttributes<HTMLDivElement>, FooterLegendProps {
-  fnScrollIntoViewHandler?(): boolean;
+  fnScrollIntoViewHandler?(node: { readonly Element?: HTMLElement }): boolean;
   onActivate?(e: unknown): void;
   onClick?(): void;
   onFocusWithin?(): void;

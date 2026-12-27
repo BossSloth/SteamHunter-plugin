@@ -23,6 +23,34 @@ export function findScrollport(panel: HTMLElement): Scrollport | undefined {
   return { element, scrollEvents: document, view };
 }
 
+function getScrollInset(value: string, viewportSize: number): number {
+  const size = Number.parseFloat(value);
+  if (!Number.isFinite(size)) return 0;
+
+  return value.endsWith('%') ? (size / 100) * viewportSize : size;
+}
+
+export function scrollAchievementWithPreview(target?: HTMLElement): boolean {
+  const next = target?.nextElementSibling;
+  if (target === undefined || next === null || next === undefined) return false;
+  const panel = target.closest<HTMLElement>('.achievement-group-layout');
+  if (panel === null || target.closest('.GamepadMode') === null) return false;
+  const port = findScrollport(panel);
+  if (port === undefined) return false;
+  const { element, scrollEvents, view } = port;
+  const height = element.clientHeight;
+  const viewportTop = scrollEvents === element ? element.getBoundingClientRect().top + element.clientTop : 0;
+  const { scrollPaddingTop, scrollPaddingBottom } = view.getComputedStyle(element);
+  const top = viewportTop + getScrollInset(scrollPaddingTop, height);
+  const bottom = viewportTop + height - getScrollInset(scrollPaddingBottom, height);
+  const delta = next.getBoundingClientRect().bottom - bottom;
+  if (delta <= 0 || target.getBoundingClientRect().top - delta < top) return false;
+  const behavior = view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  element.scrollTo({ top: element.scrollTop + delta, behavior });
+
+  return true;
+}
+
 export interface AchievementScrollPosition {
   top: number;
 }

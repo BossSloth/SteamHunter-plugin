@@ -3,6 +3,7 @@ import { dateFormatter, numberFormatter, percentageFormatter } from 'shared';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementIcon, SteamIconCss } from '../SteamComponents';
 import { AchievementDisplaySettings, useAchievementView } from '../stores';
+import { scrollAchievementWithPreview } from '../utils/achievementScroll';
 import { GuideIcon, PointsIcon, UsersIcon } from './Icons';
 import { Tooltip, TooltipRef } from './Tooltip';
 import { AchievementData, Obtainability, ObtainabilityNames, SortBy } from './types';
@@ -216,6 +217,7 @@ export const AchievementItem = React.memo(({ achievement, display: settings }: A
 
   return (
     <ControllerFocusable
+      fnScrollIntoViewHandler={({ Element: element }) => scrollAchievementWithPreview(element)}
       onOKActionDescription={isHidden ? 'Reveal' : null}
       onClick={handleReveal}
       onGamepadFocus={() => {
