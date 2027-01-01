@@ -1,6 +1,6 @@
-import { definePlugin, IconsModule, Toggle } from '@steambrew/client';
+import { definePlugin, IconsModule, Toggle } from 'millennium';
 import React, { type ReactNode, useState } from 'react';
-import { SettingsContent } from 'SettingsContent';
+import { SettingsContent } from './SettingsContent';
 import { AchievementPage } from './components/AchievementPage';
 import { initHltbInjection } from './hltb/HltbInjection';
 

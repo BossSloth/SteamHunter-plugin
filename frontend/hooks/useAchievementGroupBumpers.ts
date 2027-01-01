@@ -1,4 +1,4 @@
-import { ActionDescriptionMap, GamepadButton, GamepadEvent } from '@steambrew/client';
+import { ActionDescriptionMap, GamepadButton, GamepadEvent } from 'millennium';
 import { FocusEvent, RefObject, useEffect, useState } from 'react';
 import { EUIMode } from 'steam-types/Global/managers/PopupManager';
 import { AchievementGroupNavigation } from './useAchievementGroupNavigation';

@@ -8,3 +8,5 @@ metadata.json
 !.vscode
 settings.json
 TODO.md
+dist/
+frontend/generatedStyles.ts

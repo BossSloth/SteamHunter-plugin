@@ -1,7 +1,7 @@
-import { Button, Focusable, Toggle } from '@steambrew/client';
-import { initHltbInjection } from 'hltb/HltbInjection';
+import { Button, Focusable, Toggle } from 'millennium';
+import { initHltbInjection } from '../hltb/HltbInjection';
 import React, { JSX, useState } from 'react';
-import { ControllerFocusable } from 'SteamComponents';
+import { ControllerFocusable } from '../SteamComponents';
 import { useAchievementStore } from '../stores';
 import { AchievementGroup } from './AchievementGroup';
 import { AchievementData, AchievementGroupData, GlobalPreferences, Obtainability } from './types';

@@ -1,5 +1,5 @@
-import { AchievementGroupData } from 'components/types';
-import { getGroups } from 'GetData';
+import { AchievementGroupData } from './components/types';
+import { getGroups } from './GetData';
 import { AchievementGroup, AchievementSchema, GroupAchievement, UserAchievements, UserGroup } from 'steam-types';
 
 const groupPromises = new Map<string, Promise<AchievementGroupData[] | null>>();

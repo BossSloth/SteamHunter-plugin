@@ -1,5 +1,5 @@
 import React, { JSX, useEffect, useRef } from 'react';
-import { dateFormatter, numberFormatter, percentageFormatter } from 'shared';
+import { dateFormatter, numberFormatter, percentageFormatter } from '../shared';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, SteamAchievementIcon, SteamIconCss } from '../SteamComponents';
 import { AchievementDisplaySettings, useAchievementView } from '../stores';

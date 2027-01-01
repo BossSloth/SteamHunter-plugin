@@ -1,7 +1,7 @@
-import { Button, Dropdown, Focusable, SingleDropdownOption, TextField, Toggle } from '@steambrew/client';
+import { Button, Dropdown, Focusable, SingleDropdownOption, TextField, Toggle } from 'millennium';
 import React, { JSX, useMemo } from 'react';
 import { FaGear } from 'react-icons/fa6';
-import { dateFormatter, numberFormatter, SteamLocale } from 'shared';
+import { dateFormatter, numberFormatter, SteamLocale } from '../shared';
 import { standardViewSettings } from '../achievementViewState';
 import { useAchievementStore, useAchievementView } from '../stores';
 import { clearAppCache, getCacheDate } from '../utils/cache';

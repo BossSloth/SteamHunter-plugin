@@ -1,6 +1,6 @@
-import { findClass } from '@steambrew/client';
+import { findClass } from 'millennium';
 import React, { JSX, useCallback, useMemo, useRef } from 'react';
-import { numberFormatter, percentageFormatter } from 'shared';
+import { numberFormatter, percentageFormatter } from '../shared';
 import { AchievementGroupTarget } from '../hooks/useAchievementGroupNavigation';
 import { FriendAchievementComparison } from '../hooks/useFriendAchievementComparison';
 import { ControllerFocusable, ControllerNavHandle, SteamAchievementProgressBar, SteamLink } from '../SteamComponents';

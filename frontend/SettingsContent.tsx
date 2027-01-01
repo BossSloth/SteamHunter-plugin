@@ -1,12 +1,9 @@
-import { callable, Field, TextField } from '@steambrew/client';
+import { Field, TextField } from 'millennium';
 import React, { useEffect, useState } from 'react';
 
 interface Settings {
   proxyUrl?: string;
 }
-
-const getSettings = callable<[], string>('GetSettings');
-const saveSettings = callable<[{ newSettings: string }], string>('SaveSettings');
 
 function ProxyDescription(): React.JSX.Element {
   return (
@@ -24,9 +21,9 @@ export function SettingsContent(): React.JSX.Element {
   const [proxyUrl, setProxyUrl] = useState('');
 
   useEffect(() => {
-    getSettings()
-      .then((response) => {
-        const parsed = JSON.parse(response) as Settings;
+    backend.GetSettings()
+      .then((response: unknown) => {
+        const parsed = (typeof response === 'string' ? JSON.parse(response) : response) as Settings;
         setProxyUrl(parsed.proxyUrl ?? '');
       })
       .catch(console.error);
@@ -37,7 +34,7 @@ export function SettingsContent(): React.JSX.Element {
     setProxyUrl(value);
 
     const newSettings: Settings = { proxyUrl: value };
-    saveSettings({ newSettings: JSON.stringify(newSettings) }).catch(console.error);
+    backend.SaveSettings(JSON.stringify(newSettings)).catch(console.error);
   }
 
   return (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getBannerImage } from 'shared';
+import { getBannerImage } from '../shared';
 import { AchievementData, AchievementGroupData, SteamGameInfo } from '../components/types';
 import { getAchievements, getAchievementTags, getDlcGameInfo, getGroups, getSteamGameInfo } from '../GetData';
 import { useAchievementStore } from '../stores';

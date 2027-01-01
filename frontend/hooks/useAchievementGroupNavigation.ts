@@ -1,4 +1,4 @@
-import { GamepadButton } from '@steambrew/client';
+import { GamepadButton } from 'millennium';
 import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AchievementScrollPosition,

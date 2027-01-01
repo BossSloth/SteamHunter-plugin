@@ -5,11 +5,11 @@ local json = require("json")
 local utils = require("utils")
 local fs = require("fs")
 
-local function GetPluginDir()
-    return fs.parent_path(utils.get_backend_path() or "")
-end
+-- A packed .star has no plugin folder, so settings live in Millennium's data folder.
+local DATA_DIR = millennium.steam_path() .. "/millennium/data/achievement-groups"
+fs.create_directories(DATA_DIR)
 
-local SETTINGS_FILE = fs.join(GetPluginDir(), "settings.json")
+local SETTINGS_FILE = fs.join(DATA_DIR, "settings.json")
 
 local settings = {}
 
@@ -53,7 +53,6 @@ local function Request(url, headers)
     local response, err = http.get(url, options)
 
     if not response then
-        logger:error("Request failed: " .. (err or "No response"))
         return json.encode({
             success = false,
             error = err or "No response"
@@ -70,31 +69,51 @@ local function Request(url, headers)
     return response.body
 end
 
+---@ffi
+---@param appId string
+---@param includeMultiplayerGroup boolean
+---@return string
 function RequestAchievementGroups(appId, includeMultiplayerGroup)
     return Request(string.format("https://steamhunters.com/api/GetAchievementGroups/v1?appid=%s&includeMultiplayerGroup=%s",
         appId, tostring(includeMultiplayerGroup == true)))
 end
 
+---@ffi
+---@param appId string
+---@return string
 function RequestAchievements(appId)
     return Request(string.format("https://steamhunters.com/api/apps/%s/achievements", appId))
 end
 
+---@ffi
+---@param appId string
+---@return string
 function RequestSteamGameInfo(appId)
     return Request(string.format("https://steamhunters.com/api/apps/%s", appId))
 end
 
+---@ffi
+---@return string
 function RequestAchievementTags()
     return Request("https://steamhunters.com/api/achievement-tags")
 end
 
+---@ffi
+---@param appIds string
+---@return string
 function RequestDlcGameInfo(appIds)
     return Request(string.format("https://steamhunters.com/api/apps?appIds=%s", appIds))
 end
 
+---@ffi
+---@return string
 function GetSettings()
     return json.encode(settings)
 end
 
+---@ffi
+---@param newSettings string
+---@return string
 function SaveSettings(newSettings)
     local ok, decoded = pcall(json.decode, newSettings)
     if not ok or not decoded then
