@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 /* eslint-disable @typescript-eslint/no-unsafe-return */
-import { FooterLegendProps, GamepadButton, findModuleExport } from '@steambrew/client';
+import { FooterLegendProps, GamepadButton, findModuleExport } from 'millennium';
 import { CSSProperties, FC, HTMLAttributes, PropsWithChildren, ReactNode, Ref } from 'react';
 
 export interface SteamTooltipProps extends PropsWithChildren {

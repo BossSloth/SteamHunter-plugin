@@ -1,6 +1,6 @@
-import { Button, GamepadButton } from '@steambrew/client';
+import { Button, GamepadButton } from 'millennium';
 import React, { JSX, useLayoutEffect, useRef } from 'react';
-import { numberFormatter, percentageFormatter } from 'shared';
+import { numberFormatter, percentageFormatter } from '../shared';
 import { ControllerFocusable } from '../SteamComponents';
 import { Tooltip } from './Tooltip';
 import { AchievementGroupSummary } from './achievementGroupSummary';

@@ -1,5 +1,5 @@
-import { Millennium, sleep } from '@steambrew/client';
-import { useAchievementStore } from 'stores';
+import { Millennium, sleep } from 'millennium';
+import { useAchievementStore } from '../stores';
 import { getHltbData } from './HtlbData';
 
 function createInfoWithUrl(title: string, description: string, url: string): HTMLElement {

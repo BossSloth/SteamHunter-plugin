@@ -1,4 +1,4 @@
-import { Spinner } from '@steambrew/client';
+import { Spinner } from 'millennium';
 import React, { JSX, useEffect, useState } from 'react';
 import { getAchievementView } from '../achievementViewState';
 import { useAchievementData } from '../hooks/useAchievementData';

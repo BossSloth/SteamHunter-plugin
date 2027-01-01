@@ -1,4 +1,3 @@
-import { callable } from '@steambrew/client';
 import {
   AchievementGroupData,
   AchievementTag,
@@ -15,11 +14,12 @@ interface ResponseError {
 type ApiResponse<T> = T & ResponseError;
 
 const API = {
-  groups: callable<[{ appId: string; includeMultiplayerGroup: boolean }], string>('RequestAchievementGroups'),
-  achievements: callable<[{ appId: string }], string>('RequestAchievements'),
-  tags: callable<[], string>('RequestAchievementTags'),
-  gameInfo: callable<[{ appId: string }], string>('RequestSteamGameInfo'),
-  dlcGameInfo: callable<[{ appIds: string }], string>('RequestDlcGameInfo'),
+  groups: async ({ appId, includeMultiplayerGroup }: { appId: string; includeMultiplayerGroup: boolean }) =>
+    backend.RequestAchievementGroups(appId, includeMultiplayerGroup),
+  achievements: async ({ appId }: { appId: string }) => backend.RequestAchievements(appId),
+  tags: async () => backend.RequestAchievementTags(),
+  gameInfo: async ({ appId }: { appId: string }) => backend.RequestSteamGameInfo(appId),
+  dlcGameInfo: async ({ appIds }: { appIds: string }) => backend.RequestDlcGameInfo(appIds),
 };
 
 let tagsRequest: Promise<AchievementTag[]> | undefined;
@@ -31,11 +31,12 @@ function handleTimeoutError(error: string, context: string): never {
   throw new Error(error);
 }
 
-async function fetchResponse<T>(request: () => Promise<string>, context: string): Promise<T> {
+async function fetchResponse<T>(request: () => Promise<unknown>, context: string): Promise<T> {
   const responseStr = await request();
   let response: ApiResponse<T> | null;
   try {
-    response = JSON.parse(responseStr) as ApiResponse<T> | null;
+    // Millennium decodes a JSON string returned by Lua before it reaches the frontend.
+    response = (typeof responseStr === 'string' ? JSON.parse(responseStr) : responseStr) as ApiResponse<T> | null;
   } catch (error) {
     throw new Error(`Failed to parse ${context} response: ${String(error)}\n${responseStr}`, { cause: error });
   }
@@ -51,7 +52,7 @@ async function fetchResponse<T>(request: () => Promise<string>, context: string)
   return response;
 }
 
-async function fetchAndCache<T>(appId: string, request: () => Promise<string>, cacheKey: keyof AppCache): Promise<T> {
+async function fetchAndCache<T>(appId: string, request: () => Promise<unknown>, cacheKey: keyof AppCache): Promise<T> {
   const cachedData = getCachedData<T>(appId, cacheKey);
   if (cachedData !== null) {
     return cachedData;
